@@ -18,7 +18,8 @@
     "smolvm",
     "Beam",
     "AgentENV",
-    "k7"
+    "k7",
+    "Pullrun"
    ]
   },
   {
@@ -45,7 +46,10 @@
     "Leash",
     "Morph Cloud",
     "Strands Box",
-    "Deno Sandbox"
+    "Deno Sandbox",
+    "Cordium",
+    "Wardyn",
+    "agentcage"
    ]
   },
   {
@@ -67,7 +71,8 @@
     "cocoon sandbox",
     "matchlock",
     "clawker",
-    "sandlock"
+    "sandlock",
+    "agentcage"
    ]
   }
  ],
