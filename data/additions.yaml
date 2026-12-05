@@ -248,6 +248,7 @@
 - date: "2026-09-14"
   entries:
     - quicksand
+    - tinysandbox
 
 - date: "2026-09-21"
   entries:
@@ -257,6 +258,10 @@
 - date: "2026-10-12"
   entries:
     - Strands Box
+
+- date: "2026-10-19"
+  entries:
+    - hotcell
 
 - date: "2026-11-23"
   entries:

@@ -55,6 +55,9 @@
     - Vercel Sandbox
     - Docker Sandboxes
     - microsandbox
+    - Daytona
+    - Modal
+    - hotcell
 
 - name: Adversarial red-teaming
   description: Hardware VM containment, escape detection, network monitoring

@@ -66,24 +66,29 @@
   license: Apache-2.0
   url: https://www.daytona.io
   repo_url: https://github.com/daytonaio/daytona
-  description: Docker/OCI container-based cloud sandboxes with native state management.
-  isolation_type: [container]
-  security_properties: []
+  description: Cloud sandboxes that run as Linux containers by default or as Linux and Windows VMs, with a firewall that injects secrets at a proxy, per-sandbox egress allowlists, and snapshots that can fork running sandboxes.
+  isolation_type: [container, kvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
-    - Docker container isolation
-    - <60ms provisioning
-    - Configurable resources
-    - State management (stop/resume/archive)
-    - Python/JS/TS SDKs
+    - Linux containers by default (<90ms provisioning); Linux VM and Windows sandboxes also offered
+    - Secrets substituted at a proxy so the plaintext value is never present inside the sandbox
+    - Per-sandbox firewall restricting outbound traffic to listed CIDRs (networkAllowList) and domains (domainAllowList)
+    - Snapshots from running or stopped sandboxes; VM sandboxes capture filesystem and memory, containers filesystem only; fork (VM only)
+    - Stop, pause, resume and archive; configurable resources
+    - Python/JS/TS SDKs; organization audit log of API operations
   requirements:
     - Cloud-hosted managed service
     - Usage-based pricing
   limitations:
-    - Container-based (shared kernel, weaker isolation than microVMs)
-    - Newer platform
+    - Container sandboxes share the host kernel, although the docs also state that each sandbox gets a dedicated kernel without saying how
+    - Strict egress allowlist enforcement is documented for Tier 3 and 4 accounts; lower tiers are not described
+    - GitHub repository daytonaio/daytona archived (last push 2026-07-24); the service and docs remain live, and no successor repository is named
   notes: >-
     Pivoted from CDE space (Feb 2025). $31M Series A (Feb 2026).
-    State management (pause/resume) is a key differentiator vs. ephemeral-only platforms.
+    Hot snapshots of VM sandboxes (memory plus filesystem) and fork put it
+    alongside Morph Cloud and Freestyle; proxy-side secret substitution puts
+    it alongside E2B and Declaw. The open-source repository is archived, so
+    the platform should be treated as closed in practice.
   isolation_tier: container
   adoption_effort: sign-up
   deployment_model: cloud
@@ -95,26 +100,29 @@
   license: null
   url: https://modal.com/products/sandboxes
   repo_url: null
-  description: Serverless cloud platform with sandbox product and best-in-class GPU support.
-  isolation_type: [microvm]
-  security_properties: [egress-allowlist]
+  description: Serverless cloud platform whose Sandboxes run under gVisor or a VM runtime, with GPU support, proxy-side secret injection, per-destination egress policies and memory snapshots.
+  isolation_type: [gvisor, microvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
-    - Sub-second starts
-    - GPU workloads
-    - Network tunnels
-    - Per-sandbox egress policies
-    - 50k+ concurrent sessions
+    - Sub-second starts; vendor states over one million concurrent Sandboxes tested
+    - GPU Sandboxes, including RDMA-enabled GPUs
+    - Two runtimes, gVisor and a VM runtime (runtime="vm") with its own Linux kernel
+    - Outbound policies allow or block per destination by domain and CIDR, changeable while the Sandbox runs
+    - A local proxy on the outbound path replaces secret placeholders outside the Sandbox, so the secret never appears in its environment
+    - Filesystem, directory and memory snapshots; a restored snapshot creates a new Sandbox that clones the original
+    - Network tunnels; Python, JavaScript and Go SDKs
   requirements:
     - Cloud-hosted
-    - Python SDK
     - Usage-based pricing
   limitations:
     - Closed source
     - Cloud-only
-    - Python-centric SDK
+    - Docs do not state which runtime is the default or where CIDR and domain rules are enforced
+    - Default concurrency limits are 250 (Starter) and 10,000 (Team)
   notes: >-
-    Only major sandbox platform with GPU support — unique differentiator for
-    ML/AI workloads that need compute.
+    GPU support is the main differentiator for ML/AI workloads that need compute; Beam is the other
+    GPU-capable sandbox in this list. Outbound policies with proxy-side secret replacement put it in the
+    credential-proxy group with E2B, Daytona and Vercel Sandbox.
   isolation_tier: microvm
   adoption_effort: sign-up
   deployment_model: cloud
@@ -1253,8 +1261,9 @@
     Deep Agents inside OpenShell sandboxes; lensapp/openshell-k8s-operator
     exposes OpenShell sandboxes as Kubernetes CRDs over the kubernetes-sigs
     Agent Sandbox controller; openshift-online/hypershell manages OpenShell
-    gateway fleets across clouds. None adds isolation of its own, so they are
-    noted here rather than listed.
+    gateway fleets across clouds; OpenRod/OpenRod is a local web console for
+    creating sandboxes and editing OpenShell egress policy. None adds isolation
+    of its own, so they are noted here rather than listed.
   isolation_tier: process
   adoption_effort: install
   deployment_model: local
@@ -3310,6 +3319,39 @@
   adoption_effort: install
   deployment_model: local
 
+- name: tinysandbox
+  category: standalone
+  maintainer: danthegoodman1 (Dan Goodman)
+  open_source: true
+  license: MIT OR Apache-2.0
+  url: https://github.com/danthegoodman1/tinysandbox
+  repo_url: https://github.com/danthegoodman1/tinysandbox
+  description: Rust crate with Node.js bindings that runs a bash-compatible shell and GNU-faithful coreutils in-process against a virtual filesystem, with agent-written JavaScript and jq executed in Wasmtime under memory and CPU limits.
+  isolation_type: [process, wasm]
+  security_properties: [fork-snapshot]
+  capabilities:
+    - Shell and builtins interpreted in native Rust with no fork/exec and no host filesystem access; unsupported flags and constructs fail with explicit errors
+    - QuickJS JavaScript runtime and jq compiled to a capability-free Wasm guest in Wasmtime, with per-run memory cap (default 64 MB) and CPU deadline via epoch interruption
+    - No network unless the host supplies a fetch handler, which decides what each URL maps to; response bodies are size-capped
+    - Virtual filesystem backends (in-memory, local directory mount, S3, custom); .. traversal contained at the virtual root
+    - Copy-on-write in-memory filesystem snapshots for rollback and branching, with diffing (Rust API only)
+    - Custom commands and host globals registered from Rust or TypeScript
+  requirements:
+    - Rust (crates.io tinysandbox) or Node.js (@tinysandbox/tinysandbox)
+  limitations:
+    - Repository created 2026-07-04; one human committer (165 commits) and 21 GitHub stars at inclusion
+    - Its security model calls it one layer and advises running hostile multi-tenant workloads under OS-level isolation (non-root, seccomp and cgroups, or a microVM)
+    - Shell and coreutils run inside the host process; a bug in the interpreter is a bug in the host process
+    - Snapshot capture, restore and branch are not available from the Node binding
+  notes: >-
+    Same shape as gbash (an in-process bash interpreter over a virtual filesystem, no host binaries) and
+    vercel-labs/just-bash, which its README compares against. tinysandbox adds a Wasm-hosted JavaScript and jq
+    runtime with enforced memory and CPU limits, and copy-on-write filesystem snapshots for branching agent
+    runs. 21 GitHub stars at inclusion (2026-12).
+  isolation_tier: wasm
+  adoption_effort: install
+  deployment_model: local
+
 # =============================================================================
 # Self-Hosted Sandbox Platforms
 # =============================================================================
@@ -3763,6 +3805,41 @@
     does not defend against.
   isolation_tier: container
   adoption_effort: compose
+  deployment_model: self-hosted
+
+- name: hotcell
+  category: self-hosted-platform
+  maintainer: Directionally Local (sinameraji)
+  open_source: true
+  license: Apache-2.0
+  url: https://directionallylocal.com/hotcell/
+  repo_url: https://github.com/directionally-local/hotcell
+  description: Self-hosted daemon that runs a fleet of agent sandboxes (Docker containers, Firecracker or Apple VZ microVMs) on one machine behind a gateway that swaps per-sandbox tokens for real API keys and enforces spend caps.
+  isolation_type: [container, microvm]
+  security_properties: [credential-proxy, egress-allowlist, audit-log]
+  capabilities:
+    - Gateway swaps a per-sandbox token for the real key on any API whose credential travels in an HTTP header (LLM providers, GitHub, Stripe and others); keys stay on the host and tokens are revocable
+    - Per-token and per-sandbox spend caps checked before forwarding against the call's worst-case cost; model allowlists, rate limits and token TTLs
+    - "Default-deny egress on Linux (HOTCELL_EGRESS_ENFORCE): a host DOCKER-USER iptables rule lets a sandbox reach only the gateway and DNS; the gateway forwards non-LLM traffic to an allowlist of hosts by domain or SNI and logs every denial"
+    - microVMs without a NIC by default, with the vsock gateway as the only route out
+    - Admission control refuses to oversubscribe the host; live per-sandbox CPU, memory and cost in a TUI
+    - CLI, REST API, TypeScript and Python SDKs; repo-per-cell branches for parallel agents
+  requirements:
+    - Node.js (npm i -g hotcell) and a Docker runtime; Linux with KVM for Firecracker, macOS for Apple VZ
+    - CAP_NET_ADMIN for the daemon to install kernel-enforced egress rules
+  limitations:
+    - Repository created 2026-06-15; one maintainer (256 commits) and 19 GitHub stars at inclusion
+    - Egress enforcement is advisory on macOS Docker Desktop and on Firecracker guests given a NAT NIC (networked mode)
+    - Credentials that are not HTTP headers cannot be gateway-held (Postgres, Redis, AWS SigV4 signing, mTLS client certificates); the import step lists every value that will enter a sandbox
+    - Spend caps bound only what is in the request; content the provider fetches by reference (image URLs, stored prompts) can exceed the estimate
+  notes: >-
+    The placeholder-token gateway is the credential proxy many entries share; hotcell adds budget enforcement
+    on top of it, with a hard dollar ceiling per sandbox checked against each call's worst case before
+    forwarding, which no other entry describes. Its docs state which credential kinds it cannot protect and
+    which enforcement modes are only advisory. Inspired by the Cloudflare Sandbox SDK; part of the
+    Directionally Local stack. 19 GitHub stars at inclusion (2026-12).
+  isolation_tier: container
+  adoption_effort: install
   deployment_model: self-hosted
 
 # =============================================================================
@@ -5084,21 +5161,24 @@
   license: null
   url: https://github.com/microsoft/wassette
   repo_url: https://github.com/microsoft/wassette
-  description: Wasm Components exposed via MCP, using Wasmtime runtime with agents fetching Wasm tools from OCI registries.
+  description: MCP server that runs Wasm Component tools in Wasmtime under deny-by-default per-component permissions, loading components from local files, OCI registries or HTTPS URLs.
   isolation_type: [wasm]
-  security_properties: []
+  security_properties: [egress-allowlist]
   capabilities:
     - Wasm Component Model
     - MCP interface
-    - Deny-by-default security
+    - Deny-by-default permissions per component for storage paths, network hosts (wildcards allowed) and environment variables, granted ahead of time via CLI or MCP tools
     - Wasmtime runtime (browser-grade isolation)
-    - OCI registry integration
+    - OCI registry integration; policies bundled inside OCI artifacts are rejected by default
   requirements:
     - Rust toolchain
     - MCP-compatible agent
   limitations:
     - Wasm only (must compile tools to Wasm)
-    - Early ecosystem
+    - Early ecosystem; the README states it is not production ready
+    - The HTTP transport performs no authentication or authorization of its own (threat model)
+    - Environment-variable permissions hand API keys to the component itself
+    - Denials are logged to stderr only; nothing persists them unless the operator captures the stream
   notes: >-
     Interesting intersection of MCP and Wasm — agents discover and load
     sandboxed tools via MCP from OCI registries. Microsoft backing.

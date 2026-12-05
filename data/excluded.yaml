@@ -1410,3 +1410,59 @@
   reason: "Personal script that starts an agent in a container; no differentiator from existing container-tier entries"
 - url: https://github.com/MrCipherSmith/keryx
   reason: "Agent workspace toolkit"
+
+# --- 2026-12-04 review, group 3 of 10 (issues #63-#92) ---
+- url: https://github.com/OpenRod/OpenRod
+  reason: "Web console over listed NVIDIA OpenShell (sandbox creation, egress policy editing); noted in the OpenShell entry"
+- url: https://github.com/ashishb/amazing-sandbox
+  reason: "Docker/Podman/Seatbelt/bwrap tool wrapper; network on by default and .env plus agent credentials loaded into the sandbox; no differentiator from existing container-tier entries"
+- url: https://github.com/debfx/runjail
+  reason: "General-purpose Linux namespace and seccomp sandbox CLI with no agent features; network on/off only; overlaps listed bubblewrap and Firejail"
+- url: https://github.com/JuliusBrussee/caveman
+  reason: "Token-saving skill and local proxy for coding agents"
+- url: https://github.com/akullpp/awesome-java
+  reason: "Awesome-list"
+- url: https://github.com/awesome-dsh-plugin/awesome-dsh-plugin
+  reason: "Awesome-list"
+- url: https://github.com/We5ter/Scanners-Box
+  reason: "Security tool list"
+- url: https://github.com/Anil-matcha/awesome-open-source-saas-alternatives
+  reason: "Awesome-list"
+- url: https://github.com/eliasstravik/shepherdr
+  reason: "Multi-machine coding-agent runner"
+- url: https://github.com/h5i-dev/h5i
+  reason: "Headless browser for agents"
+- url: https://github.com/vitoplantamura/HackerNewsRemovals
+  reason: "Unrelated (Hacker News list)"
+- url: https://github.com/InftyAI/Awesome-LLMOps
+  reason: "Awesome-list"
+- url: https://github.com/toolsdk-ai/toolsdk-mcp-registry
+  reason: "MCP server registry"
+- url: https://github.com/olafkfreund/nixarchy
+  reason: "NixOS packaging"
+- url: https://github.com/BRF-Tech/filex
+  reason: "Self-hosted file manager"
+- url: https://github.com/AI-sandbox/ADAMIXTURE
+  reason: "Genetic clustering method; unrelated"
+- url: https://github.com/sehoon787/my-codex
+  reason: "Agent harness for Codex CLI"
+- url: https://github.com/kychee-com/run402
+  reason: "Backend infrastructure for agents"
+- url: https://github.com/picassio/pi-phone
+  reason: "Android client for the pi agent"
+- url: https://github.com/AGGIB/Stroq
+  reason: "Traces which tool result prompted an agent's command and blocks it; no execution isolation"
+- url: https://github.com/ArcfluxResearch/dudes
+  reason: "Multi-agent orchestrator"
+- url: https://github.com/schalkneethling/create-project-calavera
+  reason: "Linter and formatter project skeleton"
+- url: https://github.com/aaronlyt/awesome-agentic-environment-evolving
+  reason: "Awesome-list"
+- url: https://github.com/halpworld/halpradio
+  reason: "Terminal radio player; unrelated"
+- url: https://github.com/Eumok1/Psi-Omega-Protocol
+  reason: "LLM API wrapper"
+- url: https://github.com/patrykorwat/open-dream-rsi
+  reason: "Self-improvement research framework"
+- url: https://github.com/korableg/dtshim
+  reason: "Runs host commands from inside Docker containers; weakens isolation rather than providing it"
