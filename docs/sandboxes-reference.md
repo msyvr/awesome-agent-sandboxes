@@ -540,6 +540,20 @@ Node CLI that runs Claude Code, Codex, or OpenCode in parallel Docker containers
 
 _Notes: Distinct from the listed agentbox-sdk. Nearest entries are Docker Sandboxes and agent-glovebox for the local Docker workflow, and the hosted E2B, Daytona, and Vercel Sandbox entries, which agentbox treats as interchangeable backends behind one CLI. The differentiator is the developer workflow around many parallel boxes (checkpoints, dashboard, IDE and VNC attach) and the host-side git relay with per-push approval, rather than a stronger isolation boundary. About 380 GitHub stars at inclusion; pushes on the day of review._
 
+<a id="ref-agentcage"></a>
+### agentcage
+
+**Maintainer:** agentcage (Luca Martinetti) · **License:** MIT · [Home](https://github.com/agentcage/agentcage)
+
+Rust CLI that runs a coding agent in a rootless Podman container, an Apple container microVM or a Lima VM whose only network route is a TLS-inspecting egress proxy that swaps placeholder secrets for real ones and scans outbound traffic for exfiltration.
+
+- **Isolation:** container, user-namespace, microvm
+- **Capabilities:** Each cage is a workload container plus an egress container on an internal-only network; iptables drops all forwarding, IPv6 is disabled, and non-HTTP traffic is dropped unless cage.yaml permits it; dnsmasq resolves non-allowlisted domains to a TEST-NET-2 sinkhole; the proxy enforces SNI and Host equality and refuses runtime-granted hosts that resolve to private, loopback or link-local addresses; Inspector chain on decrypted traffic checks domain, secret regexes, body size, Shannon entropy (opt-in) and base64 or high-entropy payloads disguised as JSON or text; custom inspectors run as WebAssembly components; Agent holds random placeholder tokens; real secrets, encrypted at rest with systemd-creds or the macOS Keychain, are injected only into credential headers for allowlisted domains, and echoed secrets are redacted from responses; Policy API inside the cage lets the agent request a new domain with a justification; an optional LLM Decider in the egress container grants temporary access, and an optional LLM Traffic Watcher reviews audit logs and revokes grants; tmpfs masks hide .git/hooks and .claude/ in writable project mounts; Decision log (audit.jsonl), full HTTP capture exportable as HAR 1.2, cage backup and restore; Scaffolds for Claude Code, Codex, pi and OpenClaw
+- **Requirements:** Linux with rootless Podman and systemd (quadlets); macOS 26+ on Apple silicon for the apple-container backend; Lima for the VM backend on other macOS hosts; Prebuilt binary via install script, or cargo install (which omits the embedded egress proxy binary)
+- **Limitations:** Repository created 2026-02-17; commits come from two accounts, both named for Luca Martinetti, and dependabot; When the LLM Decider is enabled, egress grants are decided by a model reading a justification written by the sandboxed agent, with no human in the loop; Apple-container backend always has a writable root filesystem and does not support named volumes; TLS inspection requires the workload to trust a per-cage CA; passthrough domains are spliced uninspected
+
+_Notes: The placeholder-and-inject credential proxy is shared with a dozen container-tier entries (clampdown, clawker, agentbox among them). agentcage adds content inspection of decrypted outbound traffic for exfiltration (entropy, encoded blobs, secret patterns), which no other entry describes, plus a request path for the agent to ask for new domains, adjudicated by an LLM rather than by the operator. The .git/hooks mask addresses the same host-pivot route as code-on-incus, cplt and agent-sandbox.nix. Released as v0.55.0 on 2026-11-28; earlier releases were a Python package. 29 GitHub stars at inclusion (2026-12)._
+
 <a id="ref-agentsh"></a>
 ### agentsh
 
@@ -1100,6 +1114,20 @@ Disposable Incus container sandboxes for AI coding agents with ZFS-backed snapsh
 
 _Notes: Second Incus-based entry alongside code-on-incus, but distinct differentiators: ZFS snapshot fan-out makes spinning up N task containers from a "ready" base a first-class primitive, and the built-in MCP server fits the "MCP server sandboxing" specialized use case called out in the raised-bar criteria. Has a SECURITY.md with documented threat model._
 
+<a id="ref-pullrun"></a>
+### Pullrun
+
+**Maintainer:** pullrun (Mohammed Boukaba) · **License:** Apache-2.0 · [Home](https://pullrun.dev) · [Repo](https://github.com/pullrun/pullrun)
+
+Single-node runtime that boots any OCI image from a content-addressed store as a Firecracker microVM, an Apple Silicon VM or a runc container, with Firecracker memory snapshots that fork running sandboxes and a native MCP server for coding agents.
+
+- **Isolation:** microvm, kvm, container
+- **Capabilities:** One content-addressed DAG image store (no overlayfs) serves containers and VMs from the same image; per-task VMs get reflink clones on APFS, btrfs or XFS; Firecracker MEMORY and ROOTFS snapshots, AES-256-GCM encrypted at rest and deduplicated into 64 KiB pages; fork of a running VM on Firecracker 1.18 or later; commit captures a sandbox filesystem as a new image for the next run; Sandbox groups run many sandboxes with private overlays in one VM sharing a guest page cache (macOS only); MCP server with 15 runtime tools over stdio or SSE; Python and TypeScript SDKs; Policy gates on pull and run (ed25519 image signatures, CycloneDX SBOM CVSS and license checks), seccomp allowlist profile, read-only rootfs, no-new-privileges; Fail-closed egress proxy with kernel-log flow audit for rootful containers and bridge-networked VMs; Kubernetes CRI shim (beta) runs Pods on Firecracker via RuntimeClass; peer-to-peer image sync; air-gapped save and load
+- **Requirements:** macOS on Apple silicon; Linux x86_64 or arm64 with runc for containers and /dev/kvm for VMs; Windows via WSL2; Install script, Homebrew tap, or APT package
+- **Limitations:** Repository created 2026-06-11; a single committer (539 commits) at inclusion; contributions require a CLA; Own boundaries list: rootless egress is not enforced, guest HTTPS through the proxy stalls in VMs, snapshot forks do not re-seed guest IP, MAC, entropy or clock, Apple VM snapshots are missing, and the control plane is a single-node stub; Vendor claims: ~150 ms single snapshot restore, 142-483 ms for nine concurrent forks, ~500 ms Firecracker cold boot, measured by the maintainer (docs/SNAPSHOTS.md); Group sandboxes share one guest kernel and are documented as suitable only for trusted same-tenant tasks; Open source and commercial; the maintainer sells OEM runtime licenses to agent platforms
+
+_Notes: Nearest entries are the local microVM launchers microsandbox, SmolVM (Celesto), smolvm and boxlite. Pullrun differs in booting one stored OCI image as a container, Firecracker microVM or Apple VM without a separate VM image, and in forking a running VM from a memory snapshot, a primitive otherwise found in self-hosted platforms (Sandstorm, cocoon sandbox, Arrakis) rather than single-machine tools. A technical report is archived on Zenodo (doi:10.5281/zenodo.20679669). 138 GitHub stars at inclusion (2026-12)._
+
 <a id="ref-quicksand"></a>
 ### quicksand
 
@@ -1334,9 +1362,9 @@ _Notes: One of the earliest (2024-08) self-hosted microVM sandboxes built specif
 Bare-metal microVM control plane (sandboxd) with an in-guest Rust daemon (silkd) reached over vsock, running Cloud Hypervisor guests from EROFS layers with warm pools, fork, and hibernate.
 
 - **Isolation:** microvm, kvm
-- **Capabilities:** Per-node sandboxd with warm pools refilled from golden snapshot exports; memberlist mesh redirects claims to the owning node; silkd in-guest daemon over vsock 2048 provides exec, persistent shell sessions, streaming fs, tar push/pull, watch, pty, structured git, port relay, and an LSP broker; net=none default has no NIC (vsock-only I/O); net=egress attaches a bridge/CNI NIC; Claim, release, hibernate, fork, promote, checkpoint HTTP API; usage and audit journals; /metrics; Guest boots from a PVH ELF kernel and static Rust initramfs mounting EROFS layers under overlayfs with ext4 COW; Go SDK, stdlib-only Python SDK, MCP stdio server, OpenAI Agents SDK provider, LangChain toolkit; Read-only or writable operator-catalog dataset volumes; signed preview URLs
+- **Capabilities:** Per-node sandboxd with warm pools refilled from golden snapshot exports; memberlist mesh redirects claims to the owning node; silkd in-guest daemon over vsock 2048 provides exec, persistent shell sessions, streaming fs, tar push/pull, watch, pty, structured git, port relay, and an LSP broker; net=none default has no NIC (vsock-only I/O); net=egress attaches a bridge/CNI NIC; Claim, release, hibernate, fork, promote, checkpoint HTTP API; usage and audit journals; /metrics; Guest boots from a PVH ELF kernel and static Rust initramfs mounting EROFS layers under overlayfs with ext4 COW; Go SDK, stdlib-only Python SDK, MCP stdio server, OpenAI Agents SDK provider, LangChain toolkit; Read-only or writable operator-catalog dataset volumes; signed preview URLs; sandbox-operator (cocoonstack/sandbox-operator, AGPL-3.0) serves the kubernetes-sigs agent-sandbox Sandbox API from sandboxd warm pools as an aggregated apiserver with pause, resume, fork and snapshot subresources, plus an E2B-compatible REST surface, also available without Kubernetes over the sandboxd mesh
 - **Requirements:** Linux bare-metal node with KVM running cocoon (cocoonstack/cocoon, MIT) and Cloud Hypervisor; Go toolchain (or prebuilt sandboxd) for the node; Docker to build boot and OS images
-- **Limitations:** Created 2026-07; ~50 stars and two contributors (one with 316 of 321 commits) at inclusion; Vendor claims: warm pool hit 0.2-0.7 ms, golden clone 26-39 ms, cold boot 215-400 ms, measured by the maintainers on a 16-core AMD bare-metal node; docs state nested-virt hosts are much slower; Server stack (sandboxd, silkd, boot chain, OS images, MCP server) is AGPL-3.0; only the client SDKs are Apache-2.0; Node pool retuning is Go-SDK only; Python SDK covers the guest and data-plane surface
+- **Limitations:** Created 2026-07; ~50 stars and two contributors (one with 316 of 321 commits) at inclusion; Vendor claims: warm pool hit 0.2-0.7 ms, golden clone 26-39 ms, cold boot 215-400 ms, measured by the maintainers on a 16-core AMD bare-metal node; docs state nested-virt hosts are much slower; Server stack (sandboxd, silkd, boot chain, OS images, MCP server) is AGPL-3.0; only the client SDKs are Apache-2.0; Node pool retuning is Go-SDK only; Python SDK covers the guest and data-plane surface; Vendor claim (sandbox-operator): one SandboxWarmPool patch brought 20 bare-metal nodes to 50,000 running microVMs in 10-15 s with ~2 etcd writes/s (docs/performance.md)
 
 _Notes: The vsock-only default is the distinguishing security posture: a sandbox with no network device at all, with every byte relayed through sandboxd, whereas Arrakis, Sandstorm (formerly forkd) and k7 give each guest a tap or CNI NIC by default. The underlying cocoon engine (Cloud Hypervisor, reflink snapshot and clone, MIT) is a separate repo created 2026-02. Fork and checkpoint branching from LangChain tools overlap Arrakis's snapshot-and-restore backtracking, on a much newer and less adopted codebase._
 
@@ -1438,6 +1466,20 @@ Single-binary master/node fleet that runs agent sandboxes as gVisor containers o
 
 _Notes: Renamed from forkd (listed 2026-08) with v0.6. forkd was listed for fork-from-warm at the VMM level; Sandstorm keeps a branch-and-clone API but now targets density, holding many mostly-idle agent sandboxes per host, and made gVisor the default so nodes need no KVM. The README benchmarks against CubeSandbox (listed), microsandbox, Kata, Docker, Podman and bubblewrap; CubeSandbox is the nearest entry, and every figure is vendor-run._
 
+<a id="ref-wardyn"></a>
+### Wardyn
+
+**Maintainer:** cjohnstoniv · **License:** Apache-2.0 · [Home](https://github.com/cjohnstoniv/wardyn)
+
+Self-hosted control plane that places each run in a sandbox (hardened runc, gVisor, or Kata) chosen by policy, with per-run identity, brokered credentials, and a single egress proxy that can hold unlisted hosts for human approval.
+
+- **Isolation:** container, gvisor, kata
+- **Capabilities:** Policy sets a minimum confinement class (Fence = hardened runc, Wall = gVisor, Vault = Kata, experimental); a host that cannot enforce it refuses to launch the run; Each sandbox's only route out is its own wardyn-proxy; an off-allowlist host is denied, denied with a review request, or held mid-flight for a person (approve once, for the run, until a time, or always); Record Mode runs a task with open egress and emits the minimal policy to replay it confined; Model API keys and Claude sign-ins injected at the proxy behind placeholders; SSH keys, GitHub tokens and cloud STS brokered (docs/CREDENTIALS.md lists which kinds still enter the sandbox); Append-only audit log (a Postgres trigger refuses UPDATE, DELETE and TRUNCATE), masked PTY recordings, live attach from browser or SSH; Runs on the server host or on registered runners, including developer laptops reporting to the control plane; headless CI mode returns the run's exit code; OIDC SSO with admin and member roles; cosign-signed images with SBOM and provenance
+- **Requirements:** Docker Engine 28+ with Compose v2 (Postgres runs in the compose file); gVisor runsc for Wall; /dev/kvm and Kata for Vault; Kubernetes deployment via a signed OCI Helm chart (not yet at parity with Compose)
+- **Limitations:** Pre-alpha; repository created 2026-07-08 with one human committer and 5 GitHub stars at inclusion; "Wardyn" is a working name pending trademark clearance; the name and module path may change before 1.0; The model-API channel is an exfiltration path the proxy records but does not block; TLS interception covers only operator-listed hosts, so most non-LLM egress is opaque to inspection; Fence (the runc class) shares the host kernel; The README states most of the code is written by AI coding agents under a human maintainer
+
+_Notes: Wardyn treats the isolation backend as pluggable and puts the product in identity, credentials and audit around it. The mid-flight approval hold on an unlisted host is otherwise described only by sevorix-lite, and Record Mode resembles the learning mode of greywall, the fence fork noted in fence's entry. Credential brokering extends past HTTP headers to SSH keys and cloud STS, which header-substituting proxies cannot carry. The threat model (threatmodel/THREAT-MODEL.md) publishes what it does not defend against._
+
 <a id="ref-warren"></a>
 ### warren
 
@@ -1467,6 +1509,20 @@ Kubernetes CRD and controller for isolated agent workloads with gVisor or Kata r
 - **Limitations:** Kubernetes required; Still maturing; No standalone mode
 
 _Notes: Official Kubernetes SIG project (launched KubeCon Atlanta Nov 2025). Likely to become the standard for K8s agent sandboxing._
+
+<a id="ref-cordium"></a>
+### Cordium
+
+**Maintainer:** Octelium Labs · **License:** Apache-2.0 · [Home](https://octelium.com/docs/cordium) · [Repo](https://github.com/octelium/cordium)
+
+Self-hosted sandbox platform on Kubernetes and Octelium that runs each Workspace as a rootless container under a hardened supervisor and gives agents secretless, identity-checked access to SSH, databases, Kubernetes and HTTP APIs.
+
+- **Isolation:** container, user-namespace
+- **Capabilities:** Each Workspace runs in a pod whose supervisor launches the sandbox as a rootless container; root inside maps to an unprivileged user outside, allowing package installs and nested containers; Egress restricted by CIDR and port, default-deny available, enforced by the supervisor outside the sandbox; read-only root filesystem and configurable Linux capabilities; psql, ssh, curl and kubectl reach Octelium Services without holding upstream credentials; the identity-aware proxy applies them at the protocol layer; Per-request L7 attribute-based access control with CEL and OPA policies; OIDC, SAML 2.0, passkeys and workload identity federation; WorkspaceSnapshots restore into new Workspaces for rollback or parallel runs; template pre-builds; persistent, ephemeral and shared Volumes; Access over browser terminal, SSH and IDEs, the cordium CLI, and gRPC SDKs for Go, Python, Rust and TypeScript; OpenTelemetry export of per-request access logs tagged with the Workspace identity; built-in agent with configurable approvals
+- **Requirements:** Kubernetes; the quick-install guide targets a single-node Linux VM or VPS, and an existing Octelium Cluster or multi-node cluster is also supported; CSI storage with volume snapshot support for snapshots and pre-builds; a multi-writer filesystem (NFS, CephFS, EFS) for shared Volumes
+- **Limitations:** Repository created 2026-03-01; one committer (360 commits) and 107 GitHub stars at inclusion; v0.21.0; Isolation is a rootless container on the node kernel; there is no VM per Workspace; Cordium's own code is Apache-2.0, but deployments may include Octelium Cluster components under AGPL-3.0; Designed for single-tenant self-hosting
+
+_Notes: Most credential-brokering entries substitute API keys into HTTP headers. Cordium uses Octelium's zero-trust access proxy, so the same secretless model covers SSH, PostgreSQL and kubectl, with an access decision on every request tied to the Workspace's identity. It positions itself against Daytona and E2B and serves human development environments and agent runs from the same Workspace spec, closer in shape to Coder than to the Agent Sandbox (kubernetes-sigs) CRDs._
 
 <a id="ref-dam"></a>
 ### DAM

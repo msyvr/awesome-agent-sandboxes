@@ -1358,3 +1358,55 @@
   reason: "Coding agent (repo now MrWangJustToDo/Codent)"
 - url: https://github.com/BerSecHub/awesome-ai-red-team
   reason: "Awesome-list"
+
+# --- 2026-12-04 review, group 2 of 10 (issues #63-#92) ---
+- url: https://github.com/cocoonstack/sandbox-operator
+  reason: "Kubernetes aggregated apiserver and E2B-compatible surface for cocoon sandbox (already listed); folded into that entry"
+- url: https://github.com/garrytan/gstack
+  reason: "Claude Code configuration and tool collection"
+- url: https://github.com/Gathin23/cleanyourtv
+  reason: "Android TV debloat tool"
+- url: https://github.com/kortix-ai/CompanyOS
+  reason: "Multi-agent company platform"
+- url: https://github.com/ai-boost/awesome-prompts
+  reason: "Awesome-list"
+- url: https://github.com/gmh5225/awesome-game-security
+  reason: "Awesome-list"
+- url: https://github.com/marcelscruz/dev-resources
+  reason: "Resource list"
+- url: https://github.com/8gears/n8n-helm-chart
+  reason: "Helm chart for n8n"
+- url: https://github.com/google/three-live
+  reason: "3D and CAD runtime"
+- url: https://github.com/LLMSecurity/awesome-agent-skills-security
+  reason: "Awesome-list"
+- url: https://github.com/linuxserver/proot-apps
+  reason: "Desktop apps packaged for proot; not agent or untrusted-code isolation"
+- url: https://github.com/pixari/OpenTodo
+  reason: "Task manager (repo now OpenTodoApp/OpenTodo)"
+- url: https://github.com/Dicklesworthstone/eidetic_engine_cli
+  reason: "Memory store for coding agents"
+- url: https://github.com/ReviewStage/luke
+  reason: "Software factory (repo now ReviewStage/vespin)"
+- url: https://github.com/KE7/helix
+  reason: "Evolutionary code optimization with LLMs"
+- url: https://github.com/maxrionloop/opengptloop
+  reason: "General-purpose agent (repo now mythgram-ai/mythgram-agent)"
+- url: https://github.com/MatrixCoreX/RustClaw
+  reason: "Agent product"
+- url: https://github.com/Rul1an/assay
+  reason: "MCP tool-call policy and evidence log; no execution isolation"
+- url: https://github.com/keiretsu-labs/kubernetes-manifests
+  reason: "GitOps manifests; repo unreachable"
+- url: https://github.com/rustrum/xepak
+  reason: "REST service DSL for SQLite"
+- url: https://github.com/seaweedfs/seaweed-block
+  reason: "Block storage"
+- url: https://github.com/getappz/agentflare
+  reason: "Coding-agent runner and coordinator"
+- url: https://github.com/agent-labs-dev/mergeloop
+  reason: "Merge queue with an agent"
+- url: https://github.com/dentarg/ai
+  reason: "Personal script that starts an agent in a container; no differentiator from existing container-tier entries"
+- url: https://github.com/MrCipherSmith/keryx
+  reason: "Agent workspace toolkit"
