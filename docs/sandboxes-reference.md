@@ -410,15 +410,15 @@ _Notes: Tightly integrated with Vercel deployment pipeline and v0. The firewall 
 
 **Maintainer:** Anthropic · **License:** Closed source · [Home](https://code.claude.com/docs/en/sandboxing)
 
-Native OS-level sandboxing using bubblewrap (Linux) and Seatbelt/sandbox-exec (macOS), reducing permission prompts by 84%.
+Claude Code's built-in sandbox for Bash commands, using bubblewrap (Linux, WSL2) or Seatbelt (macOS) with a host-side proxy that enforces domain rules, prompts for new domains, and can substitute credentials on egress.
 
 - **Isolation:** user-namespace, seatbelt
-- **Security properties:** egress-allowlist
-- **Capabilities:** Filesystem isolation (CWD read/write, block writes elsewhere); Network isolation (proxy-based domain allowlisting); OS-level enforcement
-- **Requirements:** Claude Code CLI; macOS or Linux
-- **Limitations:** dangerouslyDisableSandbox escape hatch can be triggered by agent itself; macOS sandbox-exec deprecated by Apple; Shared kernel
+- **Security properties:** credential-proxy, egress-allowlist, audit-log, human-approval, threat-detection, rollback
+- **Capabilities:** Writes allowed to the working directory, a per-user temp directory and added directories; reads allowed across the machine except denied directories; Proxy on the host, outside the sandbox, checks each connection's hostname against allowed and denied domains; The first time a command needs a new network domain, Claude Code prompts the person for approval; Sandboxed commands see a per-session placeholder (sentinel); the proxy substitutes the real value on requests to allowed hosts (requires the experimental network.tlsTerminate setting); OpenTelemetry events record tool results and tool decisions, including rejections; In auto mode a separate classifier model reviews actions before they run and blocks those it judges risky; Checkpoints restore file changes made by Claude's edit tools while keeping the conversation
+- **Requirements:** Claude Code CLI; macOS, Linux or WSL2; on native Windows commands run unsandboxed
+- **Limitations:** Default read access covers the whole machine, including credential files, unless directories are denied; The agent can retry a failed command with dangerouslyDisableSandbox; a person approves the unsandboxed run in the default modes, the classifier decides in auto mode, and bypassPermissions runs it without a prompt; allowUnsandboxedCommands false disables the escape hatch; The built-in proxy does not inspect TLS unless termination is enabled, and the docs warn that domain fronting can reach hosts outside the allowlist; Checkpoints do not track files changed only by Bash commands; macOS sandbox-exec deprecated by Apple; Shared kernel
 
-_Notes: Demonstrated escape by Ona (March 2026) via dangerouslyDisableSandbox flag. Uses bubblewrap on Linux, Seatbelt on macOS — different mechanisms per OS._
+_Notes: Demonstrated escape by Ona (March 2026) via dangerouslyDisableSandbox flag; the escape hatch now goes through the permission mode, so a person or the auto-mode classifier sees the unsandboxed retry unless permissions are bypassed. Uses bubblewrap on Linux, Seatbelt on macOS — different mechanisms per OS. The proxy, credential substitution and violation handling come from Anthropic sandbox-runtime (srt). Anthropic's engineering post reported an 84% drop in permission prompts after sandboxing (vendor figure)._
 
 <a id="ref-loop"></a>
 ### loop
@@ -453,17 +453,31 @@ _Notes: OneCLI began as a Rust credential vault for agents and pivoted (v2) to a
 <a id="ref-openai-codex-sandbox"></a>
 ### OpenAI Codex Sandbox
 
-**Maintainer:** OpenAI · **License:** Closed source · [Home](https://developers.openai.com/codex/concepts/sandboxing)
+**Maintainer:** OpenAI · **License:** Closed source · [Home](https://learn.chatgpt.com/docs/sandboxing)
 
-Two modes: cloud (isolated containers, internet disabled during agent phase) and local CLI (Landlock + seccomp on Linux).
+Codex's sandboxing in two surfaces: local CLI commands under Seatbelt (macOS), bwrap plus seccomp (Linux, WSL2) or MXC (Windows) behind an allowlist-first network proxy, and cloud tasks in VMs whose proxy substitutes secrets for placeholders.
 
-- **Isolation:** container, landlock, seccomp
-- **Security properties:** egress-allowlist
-- **Capabilities:** Cloud: isolated containers, two-phase runtime (setup with network, then offline agent); Cloud: per-project network lists, secrets removed before agent; Local: Landlock + seccomp, workspace-only writes
-- **Requirements:** Cloud: OpenAI account + GitHub; Local: Linux kernel 5.13+
-- **Limitations:** Cloud requires GitHub integration; Local is Linux-only; Network disabled by default in agent phase
+- **Isolation:** seatbelt, user-namespace, seccomp, kvm
+- **Security properties:** credential-proxy, egress-allowlist, audit-log, human-approval, threat-detection, rollback, fork-snapshot
+- **Capabilities:** Local: macOS Seatbelt via sandbox-exec, Linux bwrap plus seccomp by default, Windows MXC with elevated and unelevated legacy fallbacks; modes read-only, workspace-write and danger-full-access; Local: network proxy filters scripts, programs and child processes inside the command sandbox; domain rules are allowlist-first; Local: Codex asks for approval to edit files outside the workspace or to run commands that need network access, and pauses until answered; Local: opt-in OpenTelemetry events include codex.tool_decision (approved or denied, with source); Monitoring runs asynchronously and can pause a task if it detects potentially unsafe model behavior; Cloud: internet access can be enabled with a domain allowlist and allowed HTTP methods; Cloud: network secrets reach programs as placeholders; the proxy substitutes the real value for allowed destinations; Cloud: publishing an environment captures the prepared filesystem for new tasks; a task's saved VM state is recoverable for up to seven days; Cloud: changes and test results are reviewed before committing or opening a pull request
+- **Requirements:** Cloud: ChatGPT plan + GitHub; Local: Codex CLI (open source, openai/codex, Apache-2.0) on macOS, Linux, WSL2 or Windows
+- **Limitations:** Cloud requires GitHub integration; The legacy cloud product ran setup with network and the agent offline with secrets removed; current cloud tasks can have internet and proxy-substituted secrets; Local telemetry is off by default and documented as monitoring, not as an audit log; Linux seccomp filter is static; no per-syscall observation is documented
 
-_Notes: Only major agent with sandboxing enabled by default. Two-phase model (online setup, offline agent) is a unique security architecture — the agent never has network access during execution._
+_Notes: Sandboxing is on by default in both surfaces. The older two-phase model (online setup, offline agent) has given way to cloud VMs with an allowlisted, secret-substituting proxy, the same credential-proxy pattern as Claude Code's sandbox and the hosted platforms. Docs moved from developers.openai.com to learn.chatgpt.com (308 redirect, 2026-12). The isolation tier reflects the local CLI; cloud tasks run in VMs._
+
+<a id="ref-opencode-sandbox"></a>
+### opencode-sandbox
+
+**Maintainer:** Hamza-Abili · **License:** MIT · [Home](https://www.npmjs.com/package/@hamzaabili/opencode-sandbox) · [Repo](https://github.com/Hamza-Abili/opencode-sandbox)
+
+OpenCode plugin that runs the agent's shell commands under bubblewrap on Linux or Seatbelt on macOS with a read-only system, writable workspace, synthetic home and no network by default, configured from a trusted policy file a repository can only tighten.
+
+- **Isolation:** user-namespace, seatbelt
+- **Capabilities:** V2 replaces only the shell executable with a generated wrapper; V1 hooks the bash tool; Fail-closed in enforce mode; commands are refused if the sandbox cannot be created; Ambient secrets cleared and $HOME synthetic; .opencode, opencode.json, .git/hooks, .git/config and .envrc read-only inside the sandbox; Policy from a trusted file outside the workspace; a repository's opencode.json can only tighten it; V2 in-process tool guard applies the workspace policy to OpenCode's file tools and webfetch, with a hostname allowlist for webfetch
+- **Requirements:** OpenCode V1 or V2; bubblewrap on Linux, built-in sandbox-exec on macOS
+- **Limitations:** Repository created 2026-11-06; one human committer and 9 GitHub stars at inclusion; Shell network is deny or allow only, with no domain allowlist and no proxy; unsandboxedCommands prefix patterns run every matching command with host access; The tool guard is an in-process policy layer, not a second OS sandbox
+
+_Notes: The OpenCode counterpart to pi-sandbox and to Claude Code's built-in sandbox. Unlike isanchez31/opencode-sandbox-plugin (excluded as an srt wrapper) it calls bubblewrap and Seatbelt directly. The tighten-only repository policy matches cplt's governance model. 9 GitHub stars at inclusion (2026-12)._
 
 <a id="ref-pi-sandbox"></a>
 ### pi-sandbox
@@ -661,15 +675,15 @@ _Notes: From AkihiroSuda (maintainer of Lima, nerdctl). Deliberately positioned 
 
 **Maintainer:** Anthropic · **License:** Apache-2.0 · [Home](https://github.com/anthropics/sandbox-runtime)
 
-Lightweight sandboxing for arbitrary processes using bubblewrap (Linux) and Seatbelt (macOS), no container required.
+Lightweight sandboxing for arbitrary processes using bubblewrap (Linux), Seatbelt (macOS) or a dedicated account with a WFP egress fence (Windows, alpha), with HTTP and SOCKS5 proxies enforcing domain rules and optional credential masking.
 
 - **Isolation:** user-namespace, seatbelt
-- **Security properties:** egress-allowlist, human-approval
-- **Capabilities:** Filesystem isolation (directory-level); Network isolation (proxy-based domain filtering with interactive approval); Works for any process, agent, or MCP server
-- **Requirements:** macOS or Linux; No root required on Linux
-- **Limitations:** Experimental/research preview; Not production-hardened; macOS sandbox-exec deprecation risk
+- **Security properties:** credential-proxy, egress-allowlist, human-approval, syscall-observability
+- **Capabilities:** Filesystem rules take globs and single files for read and write allow and deny (e.g. denyRead **/.env); HTTP/HTTPS (HTTP proxy) and other TCP (SOCKS5 proxy) traffic mediated against domain allowlists and denylists; Credential masking (mode mask) puts a sentinel in the sandbox and the proxy substitutes the real value on egress to the hosts listed in injectHosts (requires network.tlsTerminate); Library API takes an ask callback consulted for destinations no rule decides, so an embedding application can hold the request for a person; macOS violation monitoring taps the system sandbox violation log for real-time alerts; Works for any process, agent, or MCP server
+- **Requirements:** macOS, Linux, or Windows (alpha); No root required on Linux
+- **Limitations:** Beta research preview; The srt CLI passes no ask callback, so undecided destinations are denied rather than prompted; Linux has no built-in violation reporting (README suggests strace); file masking is Linux-only; macOS sandbox-exec deprecation risk
 
-_Notes: Designed to sandbox any process, not just Claude Code. Interactive network approval mode is useful for discovering what network access a tool actually needs._
+_Notes: Designed to sandbox any process, not just Claude Code, which embeds it and supplies the approval prompt. The violation store keeps an in-memory tail of the last 100 events rather than a persistent log. 7,405 GitHub stars (2026-12)._
 
 <a id="ref-axern"></a>
 ### axern
@@ -1126,6 +1140,21 @@ Minimal, secure Python interpreter written in Rust providing language-runtime sa
 
 _Notes: Different approach from Pyodide — a custom Rust interpreter rather than CPython compiled to Wasm. Will power Pydantic AI's codemode feature. Backed by Pydantic, but explicitly experimental. Categorized in the wasm tier because language-runtime sandboxing fits the same isolation strength characterization (fastest/lightest, limited to specific runtimes), even though it's not actually Wasm._
 
+<a id="ref-mudroom"></a>
+### mudroom
+
+**Maintainer:** Kernel-Hunter · **License:** MIT · [Home](https://kernel-hunter.github.io/mudroom/) · [Repo](https://github.com/Kernel-Hunter/mudroom)
+
+Mac app and cross-platform CLI that runs a coding agent on a copy-on-write clone of the project inside a Linux micro-VM, behind an allowlist proxy, then applies the agent's changes only after a per-file and per-hunk review that can be undone.
+
+- **Isolation:** microvm, container
+- **Security properties:** egress-allowlist, audit-log, rollback
+- **Capabilities:** One Linux VM per session through Apple's container on Apple-silicon Macs; Docker or Podman elsewhere, with gVisor or Kata when installed; Agent edits an APFS clone or btrfs/XFS reflink of the project, untracked and ignored files included; the real folder is never mounted; Network locked by default (no DNS, no route out) except a host proxy allowing the agent's API hosts plus listed hosts; per-project settings stored outside the project; Log of every connection with host, port, bytes, verdict and the program in the sandbox that opened it; Pull-request-style review with a checkbox per file and per hunk; edits the user made meanwhile are flagged and never overwritten; any apply can be undone, even one killed halfway; Snapshots every 5 minutes for a timeline of what changed after any point; .env files, *.pem, SSH keys and .netrc left out of the agent's copy by default
+- **Requirements:** macOS 26+ on Apple silicon for the app and the VM backend; CLI on Linux, Windows and Intel Macs with Docker or Podman
+- **Limitations:** Early prototype by its own description; repository created 2026-10-05 with one committer (177 commits) and 22 GitHub stars at inclusion; Agent sign-in credentials (Claude account token, ChatGPT or Google login, API keys) are passed into the VM; On Docker and Podman backends the agent runs in a container, not a VM, unless gVisor or Kata is installed
+
+_Notes: Nearest entry is brood-box (microVM plus per-file diff review before changes land). mudroom reviews at hunk granularity, undoes applies after the fact, protects concurrent user edits, and attributes each network connection to the program that made it. Its README compares itself, as of 2026-09-30, with Docker Sandboxes, ArcBox and Claude Code sandboxing on the question of when agent writes reach the real folder. 22 GitHub stars at inclusion (2026-12)._
+
 <a id="ref-nono"></a>
 ### nono
 
@@ -1404,6 +1433,21 @@ Roughly 2000-line Rust CLI booting a Debian VM on macOS through Virtualization.f
 - **Limitations:** No formal releases or changelog; author recommends pinning to a commit; No network allow-list or credential proxy; agent config directories are mounted read-write, so tokens are visible in the guest; Apple Silicon only
 
 _Notes: Minimalist counterpart to shuru and chamber: same Virtualization.framework substrate, but a persistent disk per project and no secret handling, with the design rationale spelled out in the README (VMs over containers because containers on macOS need a VM anyway). Suited to reading the whole implementation before trusting it. Roughly 950 GitHub stars (2026-09)._
+
+<a id="ref-warden"></a>
+### Warden
+
+**Maintainer:** Prof-bilal · **License:** MIT · [Home](https://warden.blog) · [Repo](https://github.com/Prof-bilal/Warden)
+
+Deny-by-default sandbox CLI for MCP servers and coding agents using bubblewrap on Linux, Seatbelt on macOS and AppContainer with WFP on Windows, with a host egress proxy, live approval of blocked hosts, MCP tool pinning and a sanitized agent workspace.
+
+- **Isolation:** user-namespace, seatbelt, process
+- **Security properties:** egress-allowlist, human-approval, rollback
+- **Capabilities:** Linux backend runs bubblewrap with user, IPC, PID and network namespaces unshared; network reaches only a host-side proxy that allows declared hosts (internal/sandbox/linux/linux.go, docs/isolation-backend-contract.md); Refuses to run when the requested sandbox cannot be established; Interactive approval mode prompts on blocked network requests and applies the decision live (Linux); blocked file access prompts to save the grant and restart; warden trace observes an unsandboxed run and warden init generates a starter policy from it; MCP features - filtered stdio bridge with exact tool, resource and prompt rules; authenticated HTTP MCP gateway; mcp pin hides a changed tool definition until its new hash is accepted; warden agent gives a coding agent a sanitized project copy with selected env values and file fields replaced by placeholders, then shows a diff and requires approval before applying changes; Install Guard reviews package metadata and installs npm or PyPI releases inside the sandbox; policy renders to Docker flags or Kubernetes manifests
+- **Requirements:** npm install -g warden-sandbox-cli; bubblewrap on Linux; elevated privileges for WFP and ETW on Windows
+- **Limitations:** Pre-1.0 beta (0.2.0-beta.12); repository created 2026-09-05 with one main committer (230 commits) and 8 GitHub stars at inclusion; The egress proxy mediates HTTP and HTTPS only; On macOS and Windows only network approval is live; filesystem stays hard-deny; Tracing runs the program unsandboxed by design
+
+_Notes: Same Linux mechanism as Anthropic srt and fence (bubblewrap plus a host proxy for allowed hosts), read in source before listing. Warden's distinguishing pieces are MCP-specific: tool-definition pinning against changed (rug-pulled) tools, per-tool filtering in a bridge, and a gateway, plus native Windows enforcement through AppContainer and WFP, which few entries in this list cover. 8 GitHub stars at inclusion (2026-12)._
 
 ## Self-Hosted Sandbox Platforms
 

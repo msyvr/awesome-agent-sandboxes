@@ -263,6 +263,15 @@
   entries:
     - hotcell
 
+- date: "2026-11-02"
+  entries:
+    - mudroom
+
+- date: "2026-11-16"
+  entries:
+    - Warden
+    - opencode-sandbox
+
 - date: "2026-11-23"
   entries:
     - Pullrun

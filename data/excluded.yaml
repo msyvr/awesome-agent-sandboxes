@@ -1466,3 +1466,55 @@
   reason: "Self-improvement research framework"
 - url: https://github.com/korableg/dtshim
   reason: "Runs host commands from inside Docker containers; weakens isolation rather than providing it"
+
+# --- 2026-12-04 review, group 4 of 10 (issues #63-#92) ---
+- url: https://github.com/domdomegg/tool-sandbox
+  reason: "Wasm JavaScript code-execution library with host-bridged tool and MCP calls; same pattern as listed monty, Capsule and tinysandbox"
+- url: https://github.com/instavm/coderunner
+  reason: "Now a local assistant app; the standalone sandbox is on its v1 branch; noted in the InstaVM entry"
+- url: https://github.com/browser-use/browser-use
+  reason: "Browser agent library"
+- url: https://github.com/sickn33/agentic-awesome-skills
+  reason: "Skill catalog"
+- url: https://github.com/yc-software/qm
+  reason: "Multiplayer agent harness"
+- url: https://github.com/Tencent/BrowserSkill
+  reason: "Browser control for agents"
+- url: https://github.com/andyrewlee/awesome-agent-orchestrators
+  reason: "Awesome-list"
+- url: https://github.com/ConardLi/easy-agent
+  reason: "Coding agent"
+- url: https://github.com/Ostorlab/KEV
+  reason: "Vulnerability scanner"
+- url: https://github.com/aimpact-inc/repo-harness
+  reason: "Workflow harness for coding agents"
+- url: https://github.com/hoilc/scoop-lemon
+  reason: "Scoop bucket; unrelated"
+- url: https://github.com/makushingu/harness-maxxing
+  reason: "Web control room for Claude Code"
+- url: https://github.com/mcpHQ/awesome-mcp-servers
+  reason: "Awesome-list"
+- url: https://github.com/HarnessMD/awesome-agent-capabilities
+  reason: "Awesome-list"
+- url: https://github.com/tayyabimam1/awesome-ai-agent-stack
+  reason: "Awesome-list"
+- url: https://github.com/gvergnaud/bise
+  reason: "Multi-agent harness"
+- url: https://github.com/DailybotHQ/deepworkplan-skill
+  reason: "Agent skill"
+- url: https://github.com/glslang/windbg-mcp
+  reason: "MCP server for WinDbg"
+- url: https://github.com/gamedevpl/www.gamedev.pl
+  reason: "Game-building MCP server; unrelated"
+- url: https://github.com/argus-foundry/argus
+  reason: "Agent dashboard"
+- url: https://github.com/giantswarm/agent-platform
+  reason: "MCP gateway deployment package"
+- url: https://github.com/manuelcecchetto/pi-gna
+  reason: "Desktop app for the pi agent"
+- url: https://github.com/linny006/agent-eval-harness
+  reason: "Coding-agent benchmark"
+- url: https://github.com/afollestad/alveary
+  reason: "Agent orchestration app"
+- url: https://github.com/jasonthird/high-performance-search-engine
+  reason: "Search engine; unrelated"

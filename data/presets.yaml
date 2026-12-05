@@ -58,6 +58,9 @@
     - Daytona
     - Modal
     - hotcell
+    - Claude Code Sandbox
+    - OpenAI Codex Sandbox
+    - Anthropic sandbox-runtime (srt)
 
 - name: Adversarial red-teaming
   description: Hardware VM containment, escape detection, network monitoring

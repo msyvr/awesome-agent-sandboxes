@@ -629,9 +629,15 @@ class TestSecurityProperties:
 
         doc = (YAML_PATH.parent.parent / "docs" / "safety-research.md").read_text()
         row = next(l for l in doc.splitlines() if l.startswith("| Credential isolation |"))
-        names = [re.sub(r"\s*\(.*?\)", "", n).strip() for n in row.split("|")[2].split(",")]
         with open(YAML_PATH) as f:
             entries = {e["name"]: e for e in yaml.safe_load(f)}
+        # A cell is either an exact entry name, which may itself contain a
+        # parenthetical ("Anthropic sandbox-runtime (srt)"), or a name plus a
+        # parenthetical gloss ("cleanroom (Buildkite)").
+        names = []
+        for cell in row.split("|")[2].split(","):
+            cell = cell.strip()
+            names.append(cell if cell in entries else re.sub(r"\s*\(.*?\)", "", cell).strip())
         missing = [n for n in names if n not in entries]
         assert not missing, f"row names not in sandboxes.yaml: {missing}"
         lacking = [n for n in names if "credential-proxy" not in entries[n]["security_properties"]]
