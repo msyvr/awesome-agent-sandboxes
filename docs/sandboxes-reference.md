@@ -170,14 +170,15 @@ _Notes: Secret substitution at the egress proxy is the same property Declaw and 
 
 **Maintainer:** E2B · **License:** Apache-2.0 · [Home](https://e2b.dev) · [Repo](https://github.com/e2b-dev/E2B)
 
-Cloud sandbox platform for AI agents using Firecracker microVMs via API/SDK.
+Cloud sandbox platform for AI agents using Firecracker microVMs via API/SDK, with an egress firewall that injects secrets outside the sandbox and memory-inclusive snapshots and forks.
 
 - **Isolation:** microvm
-- **Capabilities:** Firecracker microVM isolation; ~150ms startup; Filesystem isolation; Network control; Python/JS/TS SDKs; Custom templates
-- **Requirements:** Cloud-hosted managed service; Free tier available
-- **Limitations:** 24-hour session limit; Cloud-only; Ephemeral by default; No GPU support
+- **Security properties:** credential-proxy, egress-allowlist, fork-snapshot
+- **Capabilities:** Firecracker microVM isolation; ~150ms startup; Filesystem isolation; Egress allowlists by IP, CIDR or wildcard domain, enforced at E2B's firewall outside the sandbox; Secrets referenced in sandbox config are injected by the egress proxy into matching outbound HTTPS requests; the sandbox holds only a reference; Snapshots capture a running sandbox's filesystem and memory; new sandboxes start or fork from them; Python/JS/TS SDKs, plus Desktop and Code Interpreter SDKs; Custom templates
+- **Requirements:** Hosted service with a free tier, or self-hosted from e2b-dev/runtime
+- **Limitations:** 24-hour session limit; Ephemeral by default; No GPU support; Domains are not supported in egress deny lists
 
-_Notes: One of the earliest and most widely adopted agent sandbox platforms. Docker MCP Catalog partnership._
+_Notes: One of the earliest and most widely adopted agent sandbox platforms. Docker MCP Catalog partnership. Secret injection at the egress proxy puts E2B in the same credential-proxy group as Declaw and Deno Sandbox. The runtime behind the hosted service is open source (e2b-dev/runtime) and documented for self-hosting._
 
 <a id="ref-fly-sprites"></a>
 ### Fly Sprites
@@ -389,16 +390,17 @@ _Notes: Closest to Modal in scope (compute plus orchestration) and to E2B/Dayton
 <a id="ref-vercel-sandbox"></a>
 ### Vercel Sandbox
 
-**Maintainer:** Vercel · **License:** Closed source · [Home](https://vercel.com) · [Repo](https://github.com/vercel/sandbox)
+**Maintainer:** Vercel · **License:** Closed source · [Home](https://vercel.com/docs/sandbox) · [Repo](https://github.com/vercel/sandbox)
 
-Firecracker microVM sandboxes for untrusted code, powering v0's code generation runtime.
+Firecracker microVM sandboxes for untrusted code, powering v0's code generation runtime, with a deny-by-default firewall that brokers credentials and filesystem snapshots that sandboxes can be forked from.
 
 - **Isolation:** microvm
-- **Capabilities:** Firecracker microVMs; Node.js + Python support; Up to 45min execution; Up to 8 vCPUs / 2GB per vCPU
+- **Security properties:** credential-proxy, egress-allowlist, fork-snapshot
+- **Capabilities:** Firecracker microVMs; Any Linux image, including custom OCI images; the default image ships Node.js LTS and Python 3.14; Firewall policies deny by default and allow listed domains or CIDR ranges; Credentials brokering injects secrets into egressing traffic; they never enter the sandbox; Snapshots of filesystem and installed packages (no memory state); any number of sandboxes created or forked from one snapshot; Up to 8 vCPUs on Pro and 32 vCPUs / 64 GB on Enterprise; 2 GB memory per vCPU
 - **Requirements:** Vercel account; Cloud-hosted
-- **Limitations:** Node.js and Python only; 45-minute maximum execution; Tightly coupled to Vercel ecosystem
+- **Limitations:** Session limit 45 minutes on Hobby and 24 hours on Pro and Enterprise; the limit resets each time a sandbox stops and resumes; Tightly coupled to Vercel ecosystem
 
-_Notes: Tightly integrated with Vercel deployment pipeline and v0._
+_Notes: Tightly integrated with Vercel deployment pipeline and v0. The firewall can also forward requests to a user-run proxy (forwardURL) for logging or transformation; Vercel keeps no decision log of its own._
 
 ## Agent-Integrated Sandboxes
 
@@ -834,14 +836,15 @@ _Notes: Provisions full graphical desktops for macOS, Windows, Linux, and Androi
 
 **Maintainer:** Docker · **License:** Closed source · [Home](https://docs.docker.com/ai/sandboxes/)
 
-MicroVM sandboxes for AI coding agents, each with its own Docker daemon, filesystem, and network.
+MicroVM sandboxes for AI coding agents, each with its own Docker daemon, filesystem, and network, behind a host-side proxy that injects credentials and enforces a deny-by-default egress policy.
 
 - **Isolation:** microvm
-- **Capabilities:** MicroVM isolation (not regular containers); Dedicated Docker daemon per sandbox; Filesystem and network isolation; Supports Claude Code, Codex, Copilot, Gemini, Kiro
+- **Security properties:** credential-proxy, egress-allowlist, audit-log, fork-snapshot
+- **Capabilities:** MicroVM isolation (not regular containers); Dedicated Docker daemon per sandbox, with no path to the host daemon; Host-side proxy injects authentication headers into outbound HTTP requests; raw credentials never enter the VM; Deny-by-default network policy with allowed domains (wildcards supported), enforced outside the sandbox; Repository mounted read-only; the agent works on a private clone; sbx template save captures a sandbox as a reusable template for new sandboxes; Local and cloud sandboxes; sbx move transfers a sandbox between them; Supports Claude Code, Codex, Copilot, Gemini, Kiro
 - **Requirements:** Docker Engine 29.1.5+ (Docker Desktop 4.58+); macOS or Linux
-- **Limitations:** Experimental; MicroVM overhead
+- **Limitations:** Experimental; MicroVM overhead; Audit logs of policy decisions come with Docker's organization governance, a separate paid subscription; Docs do not say whether template snapshots include memory or only disk
 
-_Notes: Very new (March 2026). Multi-agent support is notable — works with most major coding agents out of the box._
+_Notes: Very new (March 2026). Multi-agent support is notable — works with most major coding agents out of the box. The credential-injecting proxy and deny-by-default egress put it alongside cleanroom and matchlock as a microVM tool that keeps keys out of the guest._
 
 <a id="ref-edgebox"></a>
 ### EdgeBox
@@ -1095,16 +1098,17 @@ _Notes: Sandboxes MCP servers rather than the agent, the same target as Kilntain
 <a id="ref-microsandbox"></a>
 ### microsandbox
 
-**Maintainer:** zerocore-ai · **License:** OSS · [Home](https://github.com/superradcompany/microsandbox)
+**Maintainer:** superradcompany (formerly zerocore-ai) · **License:** OSS · [Home](https://github.com/superradcompany/microsandbox)
 
-Local-first programmable sandboxes using libkrun microVMs, designed for sensitive API keys with no external server.
+Programmable libkrun microVM sandboxes for agents and untrusted code that run locally without a server, with placeholder secrets substituted on the host, host-side egress policy, and live snapshot and fork.
 
 - **Isolation:** microvm
-- **Capabilities:** libkrun microVM isolation; Local-first (no external server); Programmable SDK; Agent Skills for Claude Code, Cursor, Codex, Gemini, Copilot
-- **Requirements:** Linux (KVM) or macOS
-- **Limitations:** Self-hosted only; Smaller community
+- **Security properties:** credential-proxy, egress-allowlist, fork-snapshot
+- **Capabilities:** libkrun microVM isolation; Runs locally with no external server; a hosted microsandbox cloud is also offered; Secrets as placeholders in the VM; the real value stays in host memory and is substituted on egress, and a request carrying the placeholder to another destination is blocked; Host-side user-space network stack checks every packet against policy; Sandboxfile domain allowlists; Snapshots of running sandbox state (msb snap create) restore into or fork new sandboxes; Programmable SDK and MCP server; Agent Skills for Claude Code, Cursor, Codex, Gemini, Copilot
+- **Requirements:** Linux (KVM), macOS, or Windows
+- **Limitations:** Smaller community
 
-_Notes: Local-first is the key differentiator — no credentials leave your machine. Good for privacy-conscious users handling sensitive API keys._
+_Notes: Local-first: the default deployment needs no external server, and credentials stay in host memory behind placeholders, the same design as shuru and matchlock. The README scopes it broadly (agents, user code, plugins, CI jobs, scrapers), not only key-handling workloads._
 
 <a id="ref-monty"></a>
 ### monty
@@ -1574,9 +1578,10 @@ _Notes: Unlike control planes that delegate isolation to a cloud backend, warren
 Kubernetes CRD and controller for isolated agent workloads with gVisor or Kata runtime and warm pod pools.
 
 - **Isolation:** gvisor, kata
-- **Capabilities:** Declarative CRD; gVisor + Kata support; Warm pod pool for <1s cold start; Persistent storage; Stable pod identity
+- **Security properties:** egress-allowlist, fork-snapshot
+- **Capabilities:** Declarative CRD; gVisor + Kata support; Warm pod pools (SandboxWarmPool) to cut startup time; pause and resume; Snapshots restore a primed sandbox's memory and filesystem into warm-pool sandboxes (Python SDK; GKE with gVisor node pools only); Managed NetworkPolicy for template-created sandboxes blocks RFC1918 and cloud-metadata egress; a documented Cilium FQDN example allowlists domains per workload identity; Persistent storage; Stable pod identity
 - **Requirements:** Kubernetes cluster; gVisor or Kata runtime
-- **Limitations:** Kubernetes required; Still maturing; No standalone mode
+- **Limitations:** Kubernetes required; Still maturing; No standalone mode; Does not implement isolation itself; its threat model states it configures the gVisor or Kata runtime
 
 _Notes: Official Kubernetes SIG project (launched KubeCon Atlanta Nov 2025). Likely to become the standard for K8s agent sandboxing._
 

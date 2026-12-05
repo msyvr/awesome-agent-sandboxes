@@ -51,6 +51,10 @@
     - Cordium
     - Wardyn
     - agentcage
+    - E2B
+    - Vercel Sandbox
+    - Docker Sandboxes
+    - microsandbox
 
 - name: Adversarial red-teaming
   description: Hardware VM containment, escape detection, network monitoring
