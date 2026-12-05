@@ -244,6 +244,7 @@
     - Amazon Bedrock AgentCore Code Interpreter
     - Deno Sandbox
     - agentcage
+    - Apple container
 
 - date: "2026-09-14"
   entries:
@@ -275,3 +276,4 @@
 - date: "2026-11-23"
   entries:
     - Pullrun
+    - Cloudflare Sandbox SDK

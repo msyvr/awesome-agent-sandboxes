@@ -60,6 +60,8 @@
     - hotcell
     - Claude Code Sandbox
     - OpenAI Codex Sandbox
+    - OpenSandbox
+    - Cloudflare Sandbox SDK
     - Anthropic sandbox-runtime (srt)
 
 - name: Adversarial red-teaming

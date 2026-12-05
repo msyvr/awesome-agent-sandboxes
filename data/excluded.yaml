@@ -1518,3 +1518,61 @@
   reason: "Agent orchestration app"
 - url: https://github.com/jasonthird/high-performance-search-engine
   reason: "Search engine; unrelated"
+
+# --- 2026-12-04 review, group 5 of 10 (issues #63-#92) ---
+- url: https://github.com/apple/containerization
+  reason: "Swift package underlying Apple container (listed); noted in that entry"
+- url: https://github.com/computesdk/computesdk
+  reason: "Repository of listed ComputeSDK; now its repo_url"
+- url: https://github.com/opencoredev/sandbox-sdk
+  reason: "Unified TypeScript API over 21 hosted sandbox providers; same role as listed ComputeSDK, no isolation of its own"
+- url: https://github.com/perylemke/kaxa
+  reason: "CLI wrapper over hosted sandbox providers; no isolation of its own"
+- url: https://github.com/larytet-py/AirlockAI
+  reason: "Infrastructure-access gateway for agents near EC2 and Kubernetes; Mode 1 installs session SSH keys and passwordless sudo on real nodes, isolation is a Docker container; overlaps OneCLI and Wardyn"
+- url: https://github.com/pbakaus/impeccable
+  reason: "Design vocabulary for coding agents"
+- url: https://github.com/serverless/serverless
+  reason: "Serverless deployment framework"
+- url: https://github.com/superset-sh/superset
+  reason: "Agentic IDE orchestrating coding agents (repo now ParadevAI/Paradev)"
+- url: https://github.com/crmne/ruby_llm
+  reason: "LLM framework"
+- url: https://github.com/NVIDIA-NeMo/labs-OO-Agents
+  reason: "Agent framework"
+- url: https://github.com/MadAppGang/claudish
+  reason: "Claude Code model proxy"
+- url: https://github.com/1ay1/agentty
+  reason: "Coding agent (repo now agentty-org/agentty)"
+- url: https://github.com/AbdelStark/awesome-typesafe-jev
+  reason: "Awesome-list"
+- url: https://github.com/cacheplane/b4run
+  reason: "Unrelated"
+- url: https://github.com/Sma1lboy/rove
+  reason: "Agent multiplexer with git worktrees"
+- url: https://github.com/clabby/tact
+  reason: "Terminal interface for an agent"
+- url: https://github.com/GoogleCloudPlatform/k8s-aibom
+  reason: "Kubernetes AI inventory controller"
+- url: https://github.com/QAInsights/awesome-ai-tools
+  reason: "Awesome-list"
+- url: https://github.com/Cycls/cycls
+  reason: "Agent distribution SDK"
+- url: https://github.com/IstiN/flutter_agent_harness
+  reason: "Agent harness for Dart and Flutter"
+- url: https://github.com/KyoMio/dsh-zen-remote
+  reason: "Remote UI for an agent harness"
+- url: https://github.com/manishiitg/agentworks
+  reason: "Agent work platform"
+- url: https://github.com/lingshu-ai-agent/lingshu
+  reason: "Agent orchestration engine"
+- url: https://github.com/GarvitAgrawal04/SENTINEL
+  reason: "Static analyzer for agent-triggering files; no execution isolation"
+- url: https://github.com/alphaparkinc/awesome-ai-agent-skills
+  reason: "Skill index (repo unreachable)"
+- url: https://github.com/linny006/agent-framework-radar
+  reason: "Framework index"
+- url: https://github.com/binary16labs/prime-silo
+  reason: "Agent OS harness"
+- url: https://github.com/JiwenJ/Awesome-LLM-Tech-Report
+  reason: "Awesome-list"

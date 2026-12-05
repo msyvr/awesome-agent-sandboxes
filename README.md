@@ -13,8 +13,9 @@ Whether you're a developer building with AI agents or someone using them for per
 <details>
 <summary>Weekly breakdown (click to expand)</summary>
 
-**Week of 2026-11-23** (1 entry)
+**Week of 2026-11-23** (2 entries)
 - [Pullrun](#sec-standalone)
+- [Cloudflare Sandbox SDK](#sec-cloud-managed)
 
 **Week of 2026-11-16** (2 entries)
 - [Warden](#sec-standalone)
@@ -37,11 +38,12 @@ Whether you're a developer building with AI agents or someone using them for per
 - [quicksand](#sec-standalone)
 - [tinysandbox](#sec-standalone)
 
-**Week of 2026-09-07** (4 entries)
+**Week of 2026-09-07** (5 entries)
 - [LiteBox](#sec-vm-runtime)
 - [Amazon Bedrock AgentCore Code Interpreter](#sec-cloud-managed)
 - [Deno Sandbox](#sec-cloud-managed)
 - [agentcage](#sec-standalone)
+- [Apple container](#sec-vm-runtime)
 
 **Week of 2026-08-31** (14 entries)
 - [Dormice](#sec-self-hosted-platform)
@@ -540,7 +542,7 @@ Four views of the same landscape to help you find what fits.
 | Tier | Mechanism | Examples | Trade-off |
 |------|-----------|----------|-----------|
 | **Hardware VM (KVM)** | Full hardware virtualization with separate kernel per sandbox. | Box (ascii.dev), Freestyle, Morph Cloud, Alibaba Cloud AgentBay, locki, +13 more | Higher overhead and resource use; requires KVM/hypervisor. |
-| **MicroVM** | Lightweight VMs (e.g., Firecracker) with fast startup and low overhead. | E2B, Modal, Runloop, Northflank, Fly Sprites, +36 more | Slightly weaker than full VMs; Linux-only for most options. |
+| **MicroVM** | Lightweight VMs (e.g., Firecracker) with fast startup and low overhead. | E2B, Modal, Runloop, Northflank, Fly Sprites, +38 more | Slightly weaker than full VMs; Linux-only for most options. |
 | **Container / User-space Kernel** | Shared kernel with namespace or syscall isolation (Docker, gVisor). | Daytona, Beam, OneCLI, agent-infra/sandbox, llm-sandbox, +42 more | Shared kernel means a kernel exploit can bypass isolation. |
 | **Process-level** | OS-level restrictions on a process (namespaces, LSMs, Seatbelt). | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, loop, opencode-sandbox, +34 more | Weakest containment boundary; not for adversarial workloads. |
 | **Wasm / Language Runtime** | WebAssembly or V8 isolate sandboxing. | Cloudflare Dynamic Workers, monty, gbash, tinysandbox, Wasmtime, +7 more | Limited to specific runtimes; can't run arbitrary binaries. |
@@ -550,8 +552,8 @@ Four views of the same landscape to help you find what fits.
 | Effort | What it means | Examples |
 |--------|---------------|----------|
 | **Zero-config** | Built into the agent — sandboxing is on by default with no setup. | Claude Code Sandbox, OpenAI Codex Sandbox |
-| **Sign up for a service** | Create an account and use a cloud API/SDK. No local infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +27 more |
-| **Install a tool** | Install a standalone tool or runtime on your machine. | pi-sandbox, loop, OneCLI, opencode-sandbox, Docker Sandboxes, +94 more |
+| **Sign up for a service** | Create an account and use a cloud API/SDK. No local infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +28 more |
+| **Install a tool** | Install a standalone tool or runtime on your machine. | pi-sandbox, loop, OneCLI, opencode-sandbox, Docker Sandboxes, +95 more |
 | **Compose building blocks** | Assemble from OS primitives or VM runtimes. Requires systems knowledge. | axern, mcp-runner, k7, cocoon sandbox, Wardyn, +19 more |
 
 #### Where does it run?
@@ -559,8 +561,8 @@ Four views of the same landscape to help you find what fits.
 | Model | What it means | Examples |
 |-------|---------------|----------|
 | **Built into agent** | Sandboxing ships with the agent itself. | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, opencode-sandbox |
-| **Cloud managed** | Runs on someone else's infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +29 more |
-| **Local** | Runs on your machine, data stays local. | loop, Docker Sandboxes, nono, Anthropic sandbox-runtime (srt), NVIDIA OpenShell, +77 more |
+| **Cloud managed** | Runs on someone else's infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +30 more |
+| **Local** | Runs on your machine, data stays local. | loop, Docker Sandboxes, nono, Anthropic sandbox-runtime (srt), NVIDIA OpenShell, +78 more |
 | **Self-hosted** | You host and manage the infrastructure. | OneCLI, temps, axern, mcp-runner, OpenSandbox, +22 more |
 | **Kubernetes** | Runs on a Kubernetes cluster. | Agent Sandbox (kubernetes-sigs), GKE Agent Sandbox, treadstone, openkruise/agents, sandbox0, +5 more |
 
@@ -570,14 +572,14 @@ An entry can have several. Classified from each entry's own description; an entr
 
 | Property | What it means | Entries | Examples |
 |----------|---------------|---------|----------|
-| **credential-proxy** | Real credentials stay outside the sandbox; a proxy or broker outside it applies them, so code inside holds no secret or only a placeholder. | 39 | E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Dynamic Workers, +34 more |
-| **egress-allowlist** | Outbound network access can be limited to listed destinations (domains, hosts, CIDRs or request rules), enforced outside the workload. | 65 | E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Dynamic Workers, +60 more |
+| **credential-proxy** | Real credentials stay outside the sandbox; a proxy or broker outside it applies them, so code inside holds no secret or only a placeholder. | 41 | E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Dynamic Workers, +36 more |
+| **egress-allowlist** | Outbound network access can be limited to listed destinations (domains, hosts, CIDRs or request rules), enforced outside the workload. | 68 | E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Dynamic Workers, +63 more |
 | **audit-log** | Agent actions or enforcement decisions (commands, file or network access, tool calls, allow/deny verdicts) are recorded to a persistent log. | 25 | Declaw, InstaVM, Islo, Claude Code Sandbox, OpenAI Codex Sandbox, +20 more |
 | **human-approval** | A person can approve or deny an individual action while the agent runs; the action waits for the decision. | 12 | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, loop, OneCLI, +7 more |
-| **threat-detection** | Automated run-time detection of malicious or anomalous behavior, such as exfiltration scanning, reverse-shell detection or a model-based monitor, beyond static allow/deny rules. | 7 | Declaw, Claude Code Sandbox, OpenAI Codex Sandbox, code-on-incus, agent-glovebox, +2 more |
+| **threat-detection** | Automated run-time detection of malicious or anomalous behavior, such as exfiltration scanning, reverse-shell detection or a model-based monitor, beyond static allow/deny rules. | 8 | Declaw, Claude Code Sandbox, OpenAI Codex Sandbox, code-on-incus, agent-glovebox, +3 more |
 | **syscall-observability** | The workload's system calls can be observed, logged or decided individually at run time by a component outside it. | 8 | loop, Anthropic sandbox-runtime (srt), agentsh, sevorix-lite, sandlock, +3 more |
 | **rollback** | Changes the agent makes to the user's files can be reviewed and discarded, or reverted after they land. | 12 | Claude Code Sandbox, OpenAI Codex Sandbox, nono, envpod-ce, brood-box, +7 more |
-| **fork-snapshot** | Sandbox state (disk, memory or both) can be captured as a snapshot or checkpoint and restored later or cloned into new sandboxes. | 47 | E2B, Daytona, Modal, Runloop, Fly Sprites, +42 more |
+| **fork-snapshot** | Sandbox state (disk, memory or both) can be captured as a snapshot or checkpoint and restored later or cloned into new sandboxes. | 50 | E2B, Daytona, Modal, Runloop, Fly Sprites, +45 more |
 
 ---
 
@@ -594,7 +596,8 @@ Managed cloud services that provide sandbox environments via API/SDK. You sign u
 | [Blaxel](https://blaxel.ai) | No | microvm | Competes directly with E2B and Daytona; the differences are the memory-preserving standby (idle sandboxes cost storage only and resume with process state) and the multi-sandbox Agent Drive. Compliance claims on the homepage: SOC 2 Type II, HIPAA, ISO 27001. Named customers include Webflow, Strapi and Shortwave. YC-backed, San Francisco, founded 2024. SDK repositories were not checked; repo_url left null. |
 | [Box (ascii.dev)](https://box.ascii.dev) | No | kvm | Full VMs like Freestyle and Fly Sprites, but the differentiators are a routable public IP per VM and a built-in desktop stream, which puts it partway toward cua and pixels (GUI desktop VMs) without their computer-use tooling. Forking is disk-level from a snapshot rather than the live-memory fork Freestyle advertises. Maturity is unproven: one product, no public SDK repositories checked, EU-only footprint. |
 | [Bunnyshell AI Sandboxes](https://www.bunnyshell.com/ai-sandbox-environments/) | No | microvm | MCP server integration is notable — direct plugin for Claude Code, Cursor, and Windsurf. |
-| [Cloudflare Dynamic Workers](https://developers.cloudflare.com/sandbox/) | No | v8-isolate | Unique edge-first approach using V8 isolates instead of containers/VMs. Credential injection without agent visibility is a strong security feature. Open beta early 2026. |
+| [Cloudflare Dynamic Workers](https://developers.cloudflare.com/dynamic-workers/) | No | v8-isolate | Edge-first approach in the Workers runtime instead of containers or VMs. Cloudflare's sandbox docs (developers.cloudflare.com/sandbox/) present it as one of two sandbox environments; the other, Containers, is listed separately as Cloudflare Sandbox SDK. Open beta early 2026. |
+| [Cloudflare Sandbox SDK](https://developers.cloudflare.com/sandbox/) | No | microvm | The Containers half of Cloudflare's two sandbox environments; Dynamic Workers, the other, is listed separately. Both keep credentials in the calling Worker rather than the sandbox, the credential-proxy pattern built from Workers primitives instead of a dedicated proxy. |
 | [CodeSandbox SDK](https://codesandbox.io/sdk) | No | microvm | Well-established brand from the browser IDE space, expanding to agent use. |
 | [Daytona](https://www.daytona.io) | Yes (Apache-2.0) | container, kvm | Pivoted from CDE space (Feb 2025). $31M Series A (Feb 2026). Hot snapshots of VM sandboxes (memory plus filesystem) and fork put it alongside Morph Cloud and Freestyle; proxy-side secret substitution puts it alongside E2B and Declaw. The open-source repository is archived, so the platform should be treated as closed in practice. |
 | [Declaw](https://declaw.ai) | No | microvm | The proxy-side secret injection resembles sandcat (Docker tier) and the credential proxy in nono, but Declaw pairs it with Firecracker isolation and moves the proxy off the guest entirely, adding TLS interception, PII redaction and a queryable audit trail. cagecheck, a static binary that reports escape vectors from inside any sandbox, is usable independently of the platform. All GitHub org repositories date from 2026; young vendor. |
@@ -719,7 +722,7 @@ Control planes you run on your own infrastructure to serve many sandboxes over a
 | [hotcell](https://directionallylocal.com/hotcell/) | Yes (Apache-2.0) | container, microvm | The placeholder-token gateway is the credential proxy many entries share; hotcell adds budget enforcement on top of it, with a hard dollar ceiling per sandbox checked against each call's worst case before forwarding, which no other entry describes. Its docs state which credential kinds it cannot protect and which enforcement modes are only advisory. Inspired by the Cloudflare Sandbox SDK; part of the Directionally Local stack. 19 GitHub stars at inclusion (2026-12). |
 | [Judge0](https://judge0.com) | Yes (GPL-3.0) | container, user-namespace | Judge0 predates the agent-sandbox category (2017) as an online-judge backend and now markets itself for AI-generated code; the README lists many educational and interview platforms as adopters. MCP servers exist only as community projects, not in the judge0 org. Its nearest entries are llm-sandbox (Docker/Podman per snippet) and nsjail-style process isolation; unlike both it ships a queue, database, and multi-language compiler image as a complete service. |
 | [k7](https://docs.katakate.org) | Yes (Apache-2.0) | kata, microvm, kvm | Reached number one on Show HN in 2025-10. It sits between kubernetes-sigs Agent Sandbox (CRDs only, bring your own cluster) and netclode (a fixed Kata+Cloud Hypervisor stack for coding agents): k7 installs the cluster itself and lets the operator pick the VMM per sandbox. The k7d backend (separate Katakate/k7d repo) is a custom KVM VMM added for warm fork, the same primitive Sandstorm (formerly forkd) builds on Firecracker; k7 wraps it in a containerd shim so Kubernetes still schedules the sandbox. |
-| [OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) | Yes (Apache-2.0) | container | Broadest scope of any sandbox — covers evaluation and RL training environments, not just agent sandboxing. |
+| [OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) | Yes (Apache-2.0) | container, gvisor, kata, microvm | Broadest scope of any sandbox platform here: one API over container, gVisor, Kata and Firecracker backends for agent execution and evaluation. The egress sidecar combines three properties usually found in separate entries: allowlisting, credential substitution, and network-behavior detection with quarantine. Started at Alibaba; 18k GitHub stars (2026-12). |
 | [Sandstorm](https://github.com/deeplethe/sandstorm) | Yes (Apache-2.0) | gvisor, microvm, kvm | Renamed from forkd (listed 2026-08) with v0.6. forkd was listed for fork-from-warm at the VMM level; Sandstorm keeps a branch-and-clone API but now targets density, holding many mostly-idle agent sandboxes per host, and made gVisor the default so nodes need no KVM. The README benchmarks against CubeSandbox (listed), microsandbox, Kata, Docker, Podman and bubblewrap; CubeSandbox is the nearest entry, and every figure is vendor-run. |
 | [Wardyn](https://github.com/cjohnstoniv/wardyn) | Yes (Apache-2.0) | container, gvisor, kata | Wardyn treats the isolation backend as pluggable and puts the product in identity, credentials and audit around it. The mid-flight approval hold on an unlisted host is otherwise described only by sevorix-lite, and Record Mode resembles the learning mode of greywall, the fence fork noted in fence's entry. Credential brokering extends past HTTP headers to SSH keys and cloud STS, which header-substituting proxies cannot carry. The threat model (threatmodel/THREAT-MODEL.md) publishes what it does not defend against. |
 | [warren](https://github.com/jayminwest/warren) | Yes (MIT) | user-namespace | Unlike control planes that delegate isolation to a cloud backend, warren ships its own bubblewrap sandbox — the host is unreachable and the control plane talks to the runtime over a unix socket. The differentiator is the governance layer (mid-run steering, sign-off gates, PR-merge-gated serial dispatch) on native isolation. 33 scenario-based acceptance tests; runs on Fly.io. |
@@ -734,7 +737,7 @@ Sandbox solutions designed for Kubernetes clusters.
 | [Agent Sandbox (kubernetes-sigs)](https://github.com/kubernetes-sigs/agent-sandbox) | Yes (Apache-2.0) | gvisor, kata | Official Kubernetes SIG project (launched KubeCon Atlanta Nov 2025). Likely to become the standard for K8s agent sandboxing. |
 | [Cordium](https://octelium.com/docs/cordium) | Yes (Apache-2.0) | container, user-namespace | Most credential-brokering entries substitute API keys into HTTP headers. Cordium uses Octelium's zero-trust access proxy, so the same secretless model covers SSH, PostgreSQL and kubectl, with an access decision on every request tied to the Workspace's identity. It positions itself against Daytona and E2B and serves human development environments and agent runs from the same Workspace spec, closer in shape to Coder than to the Agent Sandbox (kubernetes-sigs) CRDs. |
 | [DAM](https://github.com/dam-agents/dam) | Yes (Apache-2.0) | container | Brings a credential proxy plus a policy-enforced egress gateway to the Kubernetes tier — most k8s sandbox entries isolate pods but do not proxy credentials. IBM-backed (ibm.biz docs; the bundled "Bob" harness targets IBM workflows). Runs any ACP-compatible harness, not just the bundled ones. |
-| [GKE Agent Sandbox](https://cloud.google.com) | No | gvisor, kata | Managed wrapper around the open-source agent-sandbox project. If you're already on GKE, this is the path of least resistance. |
+| [GKE Agent Sandbox](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/machine-learning/agent-sandbox) | No | gvisor, kata | Managed wrapper around the open-source agent-sandbox project. If you're already on GKE, this is the path of least resistance. |
 | [k8e](https://k8e.sh) | Yes (Apache-2.0) | gvisor, kata, container | k8e differs from kubernetes-sigs Agent Sandbox in that it is the cluster: one binary installs K3s, containerd, the runtime classes, and the gateway, whereas Agent Sandbox is a set of CRDs and controllers you add to an existing cluster (k8e states it is compatible with them). Against OpenSandbox and AgentScope Runtime it is closer to E2B's surface, since the official E2B SDKs are the intended client. The repository began in 2020 as a K3s-inspired distribution and was rebranded to the agent-sandbox use case; adoption signals for the sandbox features specifically are thin. |
 | [mitos](https://github.com/mitos-run/mitos) | Yes (Apache-2.0) | microvm, kvm | Distinct from raw Firecracker (already listed): a live copy-on-write fork of a warm, running microVM plus a Kubernetes operator, CRDs, and a KVM device-plugin. Fast memory-snapshot restore suits parallel agent exploration and RL-style environment resets. |
 | [netclode](https://github.com/angristan/netclode) | Yes | kata, microvm | netclode is an end-to-end product (control plane, agent runner, bot, mobile app) rather than a sandbox primitive, so it compares with Fly Sprites or a self-hosted Claude Code web rather than with Kata or k7 directly. Its secret proxy applies the same idea as nono's credential proxy and Anthropic sandbox-runtime's domain proxy at the cluster edge. The missing license means the code can be read but not legally redistributed or modified without the author's permission. |
@@ -767,7 +770,7 @@ SDKs and frameworks that abstract across multiple sandbox providers.
 |------|------|-----------|-------|
 | [agentbox-sdk](https://github.com/TwillAI/agentbox-sdk) | Yes (MIT) | microvm, container | Differentiator vs other abstraction-tier entries is heterogeneous-protocol agent transport: each upstream agent is reached via its native protocol rather than CLI-wrapped, so mid-run interactivity, approval flows, and sub-agent orchestration survive being inside a sandbox. ComputeSDK is closed-source and sandbox-only; LangChain Sandboxes is framework-bound; NanoClaw is Claude-only; AgentScope Runtime is Python-only and ships its own agent framework. |
 | [AgentScope Runtime](https://github.com/agentscope-ai/agentscope-runtime) | Yes (Apache-2.0) | container, gvisor | Real sandbox depth despite being a runtime framework — pre-built images covering GUI (VNC), browser, and mobile (Android emulator) environments go well beyond typical container sandboxes. Multiple sandbox backends (Docker, gVisor, BoxLite, K8s) abstracted behind a single API. |
-| [ComputeSDK](https://www.computesdk.com) | No | microvm, container | Useful if you want to avoid vendor lock-in. Isolation strength depends entirely on the chosen backend provider. |
+| [ComputeSDK](https://www.computesdk.com) | Yes (MIT) | microvm, container | Useful if you want to avoid vendor lock-in. Isolation strength depends entirely on the chosen backend provider. |
 | [Kilntainers](https://github.com/Kiln-AI/Kilntainers) | Yes (MIT) | container, microvm, wasm | The agent talks to the sandbox over MCP rather than running inside it, which places Kilntainers beside llm-sandbox and the E2B/Modal SDKs as a code-execution abstraction, not beside the agent wrappers such as nono or Docker Sandboxes. Compared with llm-sandbox it is protocol-level (any MCP client, not a Python API) and adds Modal, E2B, and WASM backends behind one flag. Backed by Kiln AI as a companion to their Kiln product; about 50 GitHub stars at inclusion. |
 | [LangChain Sandboxes](https://docs.langchain.com/oss/python/deepagents/sandboxes) | Yes | container | Only relevant if already using LangChain. The sandbox capabilities come from the underlying provider, not LangChain itself. |
 | [NanoClaw](https://github.com/qwibitai/nanoclaw) | Yes (MIT) | container | More of an agent orchestration framework with sandbox support than a sandbox itself. High adoption. Sandbox capability comes from Docker or Docker Sandboxes underneath. |
@@ -786,6 +789,7 @@ The underlying VM and container runtimes that sandbox products are built on. Use
 
 | Name | OSS? | Isolation | Notes |
 |------|------|-----------|-------|
+| [Apple container](https://github.com/apple/container) | Yes (Apache-2.0) | microvm | The VM-per-container substrate several macOS entries build on: InstaVM's local runner, sand, agentcage's apple-container backend and mudroom's default backend. It gives each container a separate kernel on a Mac without Docker Desktop's shared Linux VM. The Containerization package (apple/containerization, 9k stars) is the library; container (52k stars) is the CLI built on it. |
 | [Cloud Hypervisor](https://www.cloudhypervisor.org) | Yes (Apache-2.0 AND BSD-3-Clause) | kvm | Alternative to Firecracker (listed) with a broader device model (VFIO passthrough, PCI hotplug, Windows guests, live migration) at the cost of a larger footprint; Kata (listed) supports it as one of its VMM backends. It is the VMM underneath arrakis, cocoonstack/sandbox, and netclode, all being added alongside this entry. Roughly 6.2k GitHub stars (2026-09); actively developed with pushes the day of inclusion. |
 | [Firecracker](https://github.com/firecracker-microvm/firecracker) | Yes (Apache-2.0) | kvm, microvm | The foundation most cloud sandbox platforms build on. Battle-tested at AWS scale (Lambda, Fargate). If you're building a sandbox product, this is likely your starting point. |
 | [gVisor](https://github.com/google/gvisor) | Yes (Apache-2.0) | gvisor | Used by GKE and kubernetes-sigs/agent-sandbox. Good middle ground between container and VM isolation — stronger than containers, lighter than full VMs. |

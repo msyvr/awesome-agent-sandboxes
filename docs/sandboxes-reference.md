@@ -95,17 +95,32 @@ _Notes: MCP server integration is notable — direct plugin for Claude Code, Cur
 <a id="ref-cloudflare-dynamic-workers"></a>
 ### Cloudflare Dynamic Workers
 
-**Maintainer:** Cloudflare · **License:** Closed source · [Home](https://developers.cloudflare.com/sandbox/)
+**Maintainer:** Cloudflare · **License:** Closed source · [Home](https://developers.cloudflare.com/dynamic-workers/)
 
-V8 isolate-based sandboxing at the edge, claiming 100x faster and more memory-efficient than containers.
+Cloudflare Workers runtime loading untrusted JavaScript, Python or WebAssembly as Dynamic Workers kept apart from the calling Worker and from each other, with outbound access controlled by the caller.
 
 - **Isolation:** v8-isolate
 - **Security properties:** credential-proxy, egress-allowlist
-- **Capabilities:** V8 isolate isolation; Millisecond startup; MB-level memory per isolate; globalOutbound for HTTP interception; Credential injection without agent visibility
+- **Capabilities:** Untrusted code can be JavaScript, Python or WebAssembly; Millisecond startup; globalOutbound null makes fetch() and connect() throw; a handler in the caller's Worker can intercept or block each outbound request; A Dynamic Worker can receive a method that uses a credential held in the caller's Worker and returns only the result; Tail Workers capture logs for each run
 - **Requirements:** Cloudflare Workers paid plan; $0.002/unique Worker/day (waived during beta)
-- **Limitations:** JS/TS only (V8 runtime); Not for arbitrary Linux binaries; Weaker isolation than microVMs
+- **Limitations:** Not for arbitrary Linux binaries (Cloudflare's Sandbox SDK on Containers covers that); By default a Dynamic Worker has the network access of the Worker that loads it
 
-_Notes: Unique edge-first approach using V8 isolates instead of containers/VMs. Credential injection without agent visibility is a strong security feature. Open beta early 2026._
+_Notes: Edge-first approach in the Workers runtime instead of containers or VMs. Cloudflare's sandbox docs (developers.cloudflare.com/sandbox/) present it as one of two sandbox environments; the other, Containers, is listed separately as Cloudflare Sandbox SDK. Open beta early 2026._
+
+<a id="ref-cloudflare-sandbox-sdk"></a>
+### Cloudflare Sandbox SDK
+
+**Maintainer:** Cloudflare · **License:** Closed source · [Home](https://developers.cloudflare.com/sandbox/)
+
+Cloudflare sandboxes on Containers, where each instance is a microVM with its own kernel and network, started from a Worker with internet off by default, outbound requests routed through the Worker's handler, and disk snapshots.
+
+- **Isolation:** microvm
+- **Security properties:** credential-proxy, egress-allowlist, fork-snapshot
+- **Capabilities:** Each instance is a microVM with its own kernel and network, running a full Linux environment for any language; Containers start with enableInternet false; only requests that an outbound handler in the Worker intercepts leave; A container sends requests without the credential and the Worker's outbound handler adds it after the request leaves the sandbox; Snapshots save the container's files; starting from a snapshot creates a new instance with them
+- **Requirements:** Cloudflare Workers paid plan
+- **Limitations:** Snapshots exclude memory, processes and separately mounted filesystems, expire 30 days after creation or last restore, and are in public beta; Container scheduling uses the Durable Object scheduling policy, in public beta
+
+_Notes: The Containers half of Cloudflare's two sandbox environments; Dynamic Workers, the other, is listed separately. Both keep credentials in the calling Worker rather than the sandbox, the credential-proxy pattern built from Workers primitives instead of a dedicated proxy._
 
 <a id="ref-codesandbox-sdk"></a>
 ### CodeSandbox SDK
@@ -1590,14 +1605,15 @@ _Notes: Reached number one on Show HN in 2025-10. It sits between kubernetes-sig
 
 **Maintainer:** Alibaba · **License:** Apache-2.0 · [Home](https://github.com/opensandbox-group/OpenSandbox)
 
-Universal sandbox for AI apps with multi-language SDKs, Docker + K8s runtimes, covering coding agents, GUI agents, evaluation, and RL training.
+Self-hosted sandbox platform for AI apps on Docker, Kubernetes or Firecracker-backed Fast Sandbox nodes, with runc, gVisor or Kata runtimes, an egress sidecar that enforces allowlists and holds credentials, and snapshots.
 
-- **Isolation:** container
-- **Capabilities:** Multi-language SDKs (Python/Java/JS/C#/Go planned); Unified API; Dual runtime (Docker for dev, K8s for prod); Evaluation and RL training support
+- **Isolation:** container, gvisor, kata, microvm
+- **Security properties:** credential-proxy, egress-allowlist, threat-detection, fork-snapshot
+- **Capabilities:** SDKs for Python, Java/Kotlin, TypeScript/JavaScript, C#/.NET and Go over a unified API; Backends Docker, Kubernetes, or Fast Sandbox (Firecracker microVMs with OverlayBD); runtimes runc, gVisor, Kata (QEMU, Firecracker, Cloud Hypervisor) and confidential PeerPods; Egress sidecar sees every outbound packet and allows or denies by domain, wildcard, IP or CIDR; Credential vault writes real credentials to the egress sidecar from the host SDK; the sandbox process receives fake or empty values; Optional scan containment detects canary-CIDR hits and port or destination fan-out within a window and can quarantine the sandbox; Pause and resume; new sandboxes created from rootfs snapshots; Coding agents, code execution, browser, desktop and IDE environments, agent evaluation
 - **Requirements:** Docker or Kubernetes; Self-hosted
-- **Limitations:** Very new (created December 2025)
+- **Limitations:** Created December 2025, a year of development at review; now an Agentic AI Foundation (AAIF) project; Default runtime runc shares the host kernel; stronger isolation requires configuring gVisor, Kata or Fast Sandbox
 
-_Notes: Broadest scope of any sandbox — covers evaluation and RL training environments, not just agent sandboxing._
+_Notes: Broadest scope of any sandbox platform here: one API over container, gVisor, Kata and Firecracker backends for agent execution and evaluation. The egress sidecar combines three properties usually found in separate entries: allowlisting, credential substitution, and network-behavior detection with quarantine. Started at Alibaba; 18k GitHub stars (2026-12)._
 
 <a id="ref-sandstorm"></a>
 ### Sandstorm
@@ -1693,14 +1709,15 @@ _Notes: Brings a credential proxy plus a policy-enforced egress gateway to the K
 <a id="ref-gke-agent-sandbox"></a>
 ### GKE Agent Sandbox
 
-**Maintainer:** Google Cloud · **License:** Closed source · [Home](https://cloud.google.com)
+**Maintainer:** Google Cloud · **License:** Closed source · [Home](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/machine-learning/agent-sandbox)
 
-Managed Kubernetes service for AI code isolation on GKE using gVisor and kubernetes-sigs/agent-sandbox.
+GKE's agent sandbox, built on kubernetes-sigs/agent-sandbox, running sandboxes under gVisor (GKE Sandbox) with warm pools, FQDN egress policies, and Pod snapshots of memory and filesystem.
 
 - **Isolation:** gvisor, kata
-- **Capabilities:** Managed gVisor/Kata runtime; GKE integration; Warm pools; Persistent storage; Cloud IAM
-- **Requirements:** Google Cloud account; GKE cluster
-- **Limitations:** GKE-only; Vendor lock-in
+- **Security properties:** egress-allowlist, fork-snapshot
+- **Capabilities:** Managed gVisor runtime (GKE Sandbox); microVMs through self-installed Kata Containers, outside Google support; Warm pools of sandboxes from SandboxTemplate resources; persistent storage; Outbound connections restricted to approved domains with FQDNNetworkPolicy objects; Pod snapshots capture memory and filesystem and start multiple new sandboxes from the same initialized state (gVisor only); IAM permissions granted to the sandbox Pod
+- **Requirements:** Google Cloud account; GKE 1.35.2-gke.1269000 or later; Pod snapshots need 1.35.3-gke.1234000 or later
+- **Limitations:** GKE-only; Vendor lock-in; No gateway for out-of-sandbox credential injection; the docs advise deploying your own external proxy; Kata Containers is not a Google Cloud product and Google's support and SLAs do not apply; the recommended security policy allows only gVisor
 
 _Notes: Managed wrapper around the open-source agent-sandbox project. If you're already on GKE, this is the path of least resistance._
 
@@ -1942,7 +1959,7 @@ _Notes: Real sandbox depth despite being a runtime framework — pre-built image
 <a id="ref-computesdk"></a>
 ### ComputeSDK
 
-**Maintainer:** ComputeSDK · **License:** Closed source · [Home](https://www.computesdk.com)
+**Maintainer:** ComputeSDK · **License:** MIT · [Home](https://www.computesdk.com) · [Repo](https://github.com/computesdk/computesdk)
 
 Unified API across multiple sandbox providers (E2B, Daytona, Modal, Blaxel, etc.).
 
@@ -1998,6 +2015,20 @@ _Notes: More of an agent orchestration framework with sandbox support than a san
 ## Building Blocks
 
 ### VM & Container Runtimes
+
+<a id="ref-apple-container"></a>
+#### Apple container
+
+**Maintainer:** Apple · **License:** Apache-2.0 · [Home](https://github.com/apple/container)
+
+Apple's command-line tool and Swift Containerization package for running OCI Linux containers on Apple-silicon Macs, each inside its own lightweight virtual machine on Virtualization.framework.
+
+- **Isolation:** microvm
+- **Capabilities:** Each Linux container runs in its own lightweight VM with an optimized kernel for sub-second starts; Consumes and produces OCI images; pulls from and pushes to standard registries; vminitd init process inside the VM exposes a gRPC API over vsock; Dedicated IP address per container; Rosetta 2 for linux/amd64 images; Containerization Swift package (apple/containerization) exposes the VM, image, ext4 and process APIs to other tools
+- **Requirements:** Mac with Apple silicon running macOS 26 or later
+- **Limitations:** macOS only; the maintainers do not address issues not reproducible on macOS 26; A general-purpose container runtime with no agent-specific network policy or credential handling
+
+_Notes: The VM-per-container substrate several macOS entries build on: InstaVM's local runner, sand, agentcage's apple-container backend and mudroom's default backend. It gives each container a separate kernel on a Mac without Docker Desktop's shared Linux VM. The Containerization package (apple/containerization, 9k stars) is the library; container (52k stars) is the CLI built on it._
 
 <a id="ref-cloud-hypervisor"></a>
 #### Cloud Hypervisor
