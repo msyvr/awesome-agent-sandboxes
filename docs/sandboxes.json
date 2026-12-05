@@ -76,6 +76,40 @@
    ]
   }
  ],
+ "security_properties": [
+  {
+   "value": "credential-proxy",
+   "definition": "Real credentials stay outside the sandbox; a proxy or broker outside it applies them, so code inside holds no secret or only a placeholder."
+  },
+  {
+   "value": "egress-allowlist",
+   "definition": "Outbound network access can be limited to listed destinations (domains, hosts, CIDRs or request rules), enforced outside the workload."
+  },
+  {
+   "value": "audit-log",
+   "definition": "Agent actions or enforcement decisions (commands, file or network access, tool calls, allow/deny verdicts) are recorded to a persistent log."
+  },
+  {
+   "value": "human-approval",
+   "definition": "A person can approve or deny an individual action while the agent runs; the action waits for the decision."
+  },
+  {
+   "value": "threat-detection",
+   "definition": "Automated run-time detection of malicious or anomalous behavior, such as exfiltration scanning, reverse-shell detection or a model-based monitor, beyond static allow/deny rules."
+  },
+  {
+   "value": "syscall-observability",
+   "definition": "The workload's system calls can be observed, logged or decided individually at run time by a component outside it."
+  },
+  {
+   "value": "rollback",
+   "definition": "Changes the agent makes to the user's files can be reviewed and discarded, or reverted after they land."
+  },
+  {
+   "value": "fork-snapshot",
+   "definition": "Sandbox state (disk, memory or both) can be captured as a snapshot or checkpoint and restored later or cloned into new sandboxes."
+  }
+ ],
  "entries": [
   {
    "name": "E2B",
@@ -89,6 +123,7 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Firecracker microVM isolation",
     "~150ms startup",
@@ -124,6 +159,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Docker container isolation",
     "<60ms provisioning",
@@ -155,6 +191,9 @@
    "description": "Serverless cloud platform with sandbox product and best-in-class GPU support.",
    "isolation_type": [
     "microvm"
+   ],
+   "security_properties": [
+    "egress-allowlist"
    ],
    "capabilities": [
     "Sub-second starts",
@@ -190,6 +229,9 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Blueprints and Snapshots",
     "Isolated cloud dev environments",
@@ -222,6 +264,7 @@
     "kata",
     "gvisor"
    ],
+   "security_properties": [],
    "capabilities": [
     "MicroVM via Kata + gVisor",
     "Unlimited session duration",
@@ -254,6 +297,9 @@
    "description": "Persistent Firecracker microVMs for AI agent sessions with 100GB NVMe per sprite.",
    "isolation_type": [
     "microvm"
+   ],
+   "security_properties": [
+    "fork-snapshot"
    ],
    "capabilities": [
     "Firecracker microVM isolation",
@@ -288,6 +334,7 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "MicroVM isolation",
     "Parallel agent execution",
@@ -318,6 +365,9 @@
    "description": "Firecracker sandboxes with ~100ms cold starts and MCP Server integration for Claude Code/Cursor/Windsurf.",
    "isolation_type": [
     "microvm"
+   ],
+   "security_properties": [
+    "fork-snapshot"
    ],
    "capabilities": [
     "Firecracker isolation",
@@ -351,6 +401,7 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Firecracker microVMs",
     "Node.js + Python support",
@@ -383,6 +434,7 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Firecracker microVM isolation",
     "TypeScript and Python SDKs",
@@ -411,6 +463,10 @@
    "description": "V8 isolate-based sandboxing at the edge, claiming 100x faster and more memory-efficient than containers.",
    "isolation_type": [
     "v8-isolate"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist"
    ],
    "capabilities": [
     "V8 isolate isolation",
@@ -446,6 +502,7 @@
     "microvm",
     "kvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Per-sandbox microVM with a dedicated guest kernel (KVM hardware virtualization)",
     "eBPF network segmentation",
@@ -478,6 +535,10 @@
    "isolation_type": [
     "gvisor",
     "container"
+   ],
+   "security_properties": [
+    "egress-allowlist",
+    "fork-snapshot"
    ],
    "capabilities": [
     "beta9 pkg/runtime selects runc or runsc (gVisor) per config, with gVisor platform kvm, systrap or ptrace",
@@ -516,6 +577,9 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
    "capabilities": [
     "\"MicroVM-based sandboxes\" that \"resume in ~25ms\" with memory state intact (vendor)",
     "Automatic standby after roughly 15 s of inactivity; standby is billed for snapshot/volume storage only",
@@ -551,6 +615,9 @@
    "isolation_type": [
     "kvm"
    ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Persistent Ubuntu VM with Docker, VS Code, Chrome, Ghostty, GitHub CLI, Rust, Node.js and Bun preinstalled",
     "SSH and SCP access for humans and agents",
@@ -585,6 +652,12 @@
    "description": "Firecracker microVM sandboxes fronted by a host-side egress proxy in each sandbox's network namespace that enforces IP, SNI and TLS-inspection policy, injects vault-held credentials, redacts PII and writes audit logs.",
    "isolation_type": [
     "microvm"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "audit-log",
+    "threat-detection"
    ],
    "capabilities": [
     "Firecracker microVMs with independent filesystem, process tree and network namespace; warm-pool restore in \"tens of milliseconds\" (vendor)",
@@ -622,6 +695,9 @@
    "isolation_type": [
     "kvm"
    ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Root access; docs list nested virtualization, FUSE, eBPF and full networking; homepage states \"full KVM support\" for VMs inside VMs and Docker",
     "Vendor claims \"65ms from API request to ready machine\" (homepage) and \"p99s under 400ms\" (docs)",
@@ -657,6 +733,11 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "audit-log"
+   ],
    "capabilities": [
     "Each sandbox gets its own kernel, filesystem and network stack (vendor)",
     "Vendor claims \"P95 cold start\" of 185 ms and a full Linux microVM booting \"in under 200ms without pre-warming\"",
@@ -691,6 +772,11 @@
    "description": "Hosted computers for autonomous coding agents, each a dedicated microVM behind an egress gateway that injects credentials into outbound requests so secrets never enter sandbox memory, with orchestration for ticket-to-PR workflows.",
    "isolation_type": [
     "microvm"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "audit-log"
    ],
    "capabilities": [
     "Dedicated microVM per computer (docs comparison table lists \"Hardware-level – dedicated microVM\" against \"shared kernel\" dev environments)",
@@ -728,6 +814,11 @@
     "microvm",
     "kvm"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Firecracker microVM per sandbox with a dedicated Linux 6.1 LTS guest kernel",
     "VMM process hardening (vendor statement): Firecracker launched via the Jailer with chroot, cgroup v2, seccomp filters, and unique UID/GID pairs",
@@ -762,6 +853,9 @@
    "description": "Hosted VM instances whose \"Infinibranch\" snapshots capture memory and disk of a running machine, so one instance can be branched into many clones that resume from the same point for parallel agent runs.",
    "isolation_type": [
     "kvm"
+   ],
+   "security_properties": [
+    "fork-snapshot"
    ],
    "capabilities": [
     "Full VM instances started from immutable snapshots; snapshots capture memory and disk state including running processes",
@@ -798,6 +892,9 @@
     "microvm",
     "kvm"
    ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Dedicated Firecracker microVM per session with its own kernel, isolated memory boundary, and ephemeral filesystem (vendor press release, 2026-04)",
     "Pause/resume preserving filesystem and memory state; vendor states resume takes about a second",
@@ -833,6 +930,9 @@
    "isolation_type": [
     "microvm",
     "kvm"
+   ],
+   "security_properties": [
+    "egress-allowlist"
    ],
    "capabilities": [
     "Isolation stack: userspace, dedicated guest kernel, Firecracker VMM, KVM, hardened host OS; each sandbox boots its own Linux kernel",
@@ -871,6 +971,10 @@
     "microvm",
     "kvm"
    ],
+   "security_properties": [
+    "egress-allowlist",
+    "fork-snapshot"
+   ],
    "capabilities": [
     "MicroVMs backed by Firecracker and Cloud Hypervisor; vendor states each tool call and harness runs in its own microVM with no shared kernel",
     "Snapshots of memory and filesystem; clone running sandboxes across machines; auto suspend/resume (vendor states ~0.6s resume)",
@@ -906,6 +1010,7 @@
    "isolation_type": [
     "kvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Each sandbox runs in a VM with an independent guest OS kernel on enterprise hardware virtualization (security whitepaper)",
     "Environment types Code Space, Browser Use, Computer Use (Windows or Linux desktop), and Mobile Use (Android)",
@@ -940,6 +1045,11 @@
    "description": "Linux microVM sandboxes on Deno Deploy, each in its own Firecracker VM, with an egress allowlist and secrets substituted at an outbound proxy only on requests to approved hosts.",
    "isolation_type": [
     "microvm"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "fork-snapshot"
    ],
    "capabilities": [
     "Firecracker microVM per sandbox, \"isolated at the hypervisor level\" (security docs)",
@@ -978,6 +1088,7 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "\"Each tool session runs in a dedicated microVM with isolated CPU, memory, and filesystem resources\"; memory is sanitized when the session ends (session-characteristics docs)",
     "Network modes are sandbox (limited access to AWS services only), public internet, or a customer VPC",
@@ -1016,6 +1127,9 @@
     "user-namespace",
     "seatbelt"
    ],
+   "security_properties": [
+    "egress-allowlist"
+   ],
    "capabilities": [
     "Filesystem isolation (CWD read/write, block writes elsewhere)",
     "Network isolation (proxy-based domain allowlisting)",
@@ -1049,6 +1163,9 @@
     "landlock",
     "seccomp"
    ],
+   "security_properties": [
+    "egress-allowlist"
+   ],
    "capabilities": [
     "Cloud: isolated containers, two-phase runtime (setup with network, then offline agent)",
     "Cloud: per-project network lists, secrets removed before agent",
@@ -1080,6 +1197,9 @@
    "isolation_type": [
     "seatbelt",
     "user-namespace"
+   ],
+   "security_properties": [
+    "human-approval"
    ],
    "capabilities": [
     "macOS Seatbelt (sandbox-exec) for bash subprocesses",
@@ -1119,6 +1239,10 @@
     "container",
     "seccomp"
    ],
+   "security_properties": [
+    "human-approval",
+    "syscall-observability"
+   ],
    "capabilities": [
     "Hand-written seccomp BPF filter via RET_USER_NOTIF traps 12 syscalls (connect, execve, execveat, openat, openat2, renameat2, unlinkat, linkat, symlinkat, fchmodat, fchownat, mkdirat)",
     "ERRNO-denies io_uring family (closes seccomp bypass)",
@@ -1156,6 +1280,11 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "human-approval"
+   ],
    "capabilities": [
     "Runner starts, parks, and reaps agent containers on an internal Docker network (no route out) pinned with no-new-privileges, CapDrop ALL, and the default seccomp profile",
     "Rust gateway intercepts outbound HTTP and HTTPS (MITM) and injects credentials matched by host and path pattern; agents hold only Proxy-Authorization access tokens",
@@ -1192,6 +1321,7 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "MicroVM isolation (not regular containers)",
     "Dedicated Docker daemon per sandbox",
@@ -1223,6 +1353,12 @@
    "isolation_type": [
     "landlock",
     "seatbelt"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "audit-log",
+    "rollback"
    ],
    "capabilities": [
     "Kernel-level enforcement (Landlock on Linux, Seatbelt on macOS)",
@@ -1258,6 +1394,10 @@
     "user-namespace",
     "seatbelt"
    ],
+   "security_properties": [
+    "egress-allowlist",
+    "human-approval"
+   ],
    "capabilities": [
     "Filesystem isolation (directory-level)",
     "Network isolation (proxy-based domain filtering with interactive approval)",
@@ -1290,6 +1430,7 @@
     "landlock",
     "seccomp"
    ],
+   "security_properties": [],
    "capabilities": [
     "Landlock + seccomp kernel enforcement",
     "Declarative YAML policies",
@@ -1324,6 +1465,7 @@
    "isolation_type": [
     "seatbelt"
    ],
+   "security_properties": [],
    "capabilities": [
     "macOS Seatbelt profile generation",
     "Deny-first policy",
@@ -1358,6 +1500,7 @@
    "isolation_type": [
     "process"
    ],
+   "security_properties": [],
    "capabilities": [
     "OS-level sandboxing",
     "Works with any AI coding tool",
@@ -1386,6 +1529,7 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "libkrun microVM isolation",
     "Local-first (no external server)",
@@ -1416,6 +1560,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Browser automation",
     "Shell access",
@@ -1447,6 +1592,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Multi-backend (Docker, Podman, Kubernetes)",
     "Network isolation",
@@ -1480,6 +1626,9 @@
    "isolation_type": [
     "process"
    ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Custom Python interpreter in Rust",
     "No filesystem, env, or network access by default",
@@ -1511,6 +1660,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Docker container isolation",
     "Workspace whitelisting (filesystem boundary)",
@@ -1547,6 +1697,7 @@
     "kvm",
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "VM isolation via Lima/QEMU",
     "Container isolation via Incus",
@@ -1585,6 +1736,11 @@
     "landlock",
     "seatbelt"
    ],
+   "security_properties": [
+    "audit-log",
+    "human-approval",
+    "syscall-observability"
+   ],
    "capabilities": [
     "Syscall interception (file, network, process, signal)",
     "Subprocess tree coverage",
@@ -1619,6 +1775,9 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [
+    "egress-allowlist"
+   ],
    "capabilities": [
     "Per-workspace Docker Compose sandboxes",
     "iptables egress filtering (blocks RFC 1918, link-local, CGNAT by default)",
@@ -1651,6 +1810,9 @@
    "description": "macOS CLI that spawns disposable Apple Containerization VMs with APFS copy-on-write workspace clones for running coding agents.",
    "isolation_type": [
     "microvm"
+   ],
+   "security_properties": [
+    "egress-allowlist"
    ],
    "capabilities": [
     "Apple Containerization (Kata-based microVMs)",
@@ -1686,6 +1848,11 @@
    "isolation_type": [
     "seccomp",
     "user-namespace"
+   ],
+   "security_properties": [
+    "egress-allowlist",
+    "human-approval",
+    "syscall-observability"
    ],
    "capabilities": [
     "eBPF syscall interception (Linux)",
@@ -1724,6 +1891,9 @@
     "seatbelt",
     "user-namespace"
    ],
+   "security_properties": [
+    "egress-allowlist"
+   ],
    "capabilities": [
     "macOS sandbox-exec (Seatbelt)",
     "Linux bubblewrap + socat for network bridging",
@@ -1758,6 +1928,7 @@
    "isolation_type": [
     "seatbelt"
    ],
+   "security_properties": [],
    "capabilities": [
     "Capability-based permission model (19 built-in capabilities)",
     "Composable grants with never-allow hard denials",
@@ -1791,6 +1962,10 @@
    "isolation_type": [
     "user-namespace",
     "seccomp"
+   ],
+   "security_properties": [
+    "egress-allowlist",
+    "rollback"
    ],
    "capabilities": [
     "OverlayFS copy-on-write (agents work on real files, changes staged)",
@@ -1829,6 +2004,10 @@
     "kvm",
     "microvm"
    ],
+   "security_properties": [
+    "egress-allowlist",
+    "rollback"
+   ],
    "capabilities": [
     "Hardware VM isolation (libkrun/KVM on Linux, Hypervisor.framework on macOS)",
     "COW workspace snapshots",
@@ -1861,6 +2040,9 @@
    "isolation_type": [
     "process"
    ],
+   "security_properties": [
+    "rollback"
+   ],
    "capabilities": [
     "Separate macOS user account isolation",
     "rsync-based workspace isolation",
@@ -1892,6 +2074,10 @@
    "description": "CLI that runs AI agents inside ephemeral Docker/Podman containers with proxy-based network domain whitelisting and configurable filesystem exclusions.",
    "isolation_type": [
     "container"
+   ],
+   "security_properties": [
+    "egress-allowlist",
+    "audit-log"
    ],
    "capabilities": [
     "Docker and Podman container isolation",
@@ -1928,6 +2114,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Docker container isolation per session",
     "Full GUI desktop environment (VNC) for computer-use agents",
@@ -1960,6 +2147,10 @@
    "isolation_type": [
     "container",
     "seccomp"
+   ],
+   "security_properties": [
+    "egress-allowlist",
+    "threat-detection"
    ],
    "capabilities": [
     "Incus unprivileged system containers (seccomp, AppArmor, UID remapping)",
@@ -1996,6 +2187,9 @@
    "isolation_type": [
     "seatbelt",
     "process"
+   ],
+   "security_properties": [
+    "rollback"
    ],
    "capabilities": [
     "Dedicated macOS agent user (blocks ~/.ssh, ~/.aws, Keychain)",
@@ -2035,6 +2229,7 @@
     "user-namespace",
     "seccomp"
    ],
+   "security_properties": [],
    "capabilities": [
     "OS-native sandbox (Seatbelt on macOS, bubblewrap + seccomp on Linux)",
     "Filesystem, network, and IPC lockdown",
@@ -2068,6 +2263,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Docker container isolation (self-managed, not delegated)",
     "Git-aware branch strategy orchestration",
@@ -2100,6 +2296,7 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Apple Container (Virtualization.framework) microVMs",
     "Docker-compatible CLI and REST API",
@@ -2135,6 +2332,10 @@
     "microvm",
     "kvm"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist"
+   ],
    "capabilities": [
     "Firecracker microVMs (Linux)",
     "Apple Virtualization.framework (macOS)",
@@ -2167,6 +2368,11 @@
    "isolation_type": [
     "kvm",
     "microvm"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "fork-snapshot"
    ],
    "capabilities": [
     "Hardware VM isolation (QEMU/KVM default, experimental libkrun)",
@@ -2202,6 +2408,7 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Multi-OS desktop sandboxes (macOS, Windows, Linux, Android)",
     "Apple Virtualization.framework on Apple Silicon (Lume)",
@@ -2237,6 +2444,7 @@
    "isolation_type": [
     "user-namespace"
    ],
+   "security_properties": [],
    "capabilities": [
     "Bubblewrap-based agent-sandbox module (usable independently)",
     "Filesystem isolation and bind-mount control",
@@ -2274,6 +2482,10 @@
    "description": "Disposable Incus container sandboxes for AI coding agents with ZFS-backed snapshot/clone fan-out, nftables egress allowlists, and a built-in MCP server exposing sandbox lifecycle as MCP tools.",
    "isolation_type": [
     "container"
+   ],
+   "security_properties": [
+    "egress-allowlist",
+    "fork-snapshot"
    ],
    "capabilities": [
     "Incus (LXD-derived) system containers — kernel namespaces and cgroups",
@@ -2313,6 +2525,7 @@
     "landlock",
     "seccomp"
    ],
+   "security_properties": [],
    "capabilities": [
     "Bubblewrap primary backend (user namespaces + bind mounts, no setuid required)",
     "Firejail and Landlock LSM fallback backends",
@@ -2350,6 +2563,7 @@
    "isolation_type": [
     "seatbelt"
    ],
+   "security_properties": [],
    "capabilities": [
     "Kernel-enforced filesystem isolation via sandbox-exec with generated SBPL profiles",
     "Sandboxes full GUI IDEs (VSCode, Cursor, Xcode, Zed), terminals, and arbitrary commands",
@@ -2384,6 +2598,14 @@
    "description": "Security wrapper that runs Claude Code sessions inside a Docker sbx microVM with an egress allowlist, a second-model monitor gating tool calls, per-repo credential scoping, and a tamper-evident audit log.",
    "isolation_type": [
     "microvm"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "audit-log",
+    "human-approval",
+    "threat-detection",
+    "rollback"
    ],
    "capabilities": [
     "Hypervisor-isolated microVM via Docker's sbx runtime (Linux/KVM, Apple Silicon macOS, WSL2)",
@@ -2422,6 +2644,7 @@
     "microvm",
     "kvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Vercel Sandbox SDK-compatible API with per-sandbox backend selection",
     "Hardened Docker default (CapDrop=ALL, minimal capability adds)",
@@ -2457,6 +2680,10 @@
     "landlock",
     "seccomp",
     "user-namespace"
+   ],
+   "security_properties": [
+    "egress-allowlist",
+    "audit-log"
    ],
    "capabilities": [
     "Kernel-enforced filesystem, network, and syscall restrictions with no Docker or VM",
@@ -2496,6 +2723,10 @@
     "seatbelt",
     "wasm"
    ],
+   "security_properties": [
+    "egress-allowlist",
+    "audit-log"
+   ],
    "capabilities": [
     "Kernel enforcement per platform — seccomp-bpf + Landlock on Linux (violation SIGKILL), deny-default Seatbelt SBPL on macOS, pledge/unveil on OpenBSD and Cosmopolitan APE builds",
     "Manifest-declared allowlists for filesystem paths, outbound hosts, env vars, and DB access",
@@ -2530,6 +2761,9 @@
    "isolation_type": [
     "process"
    ],
+   "security_properties": [
+    "egress-allowlist"
+   ],
    "capabilities": [
     "Registry-backed command resolution — unknown commands exit 127 and never reach host binaries",
     "Virtual in-memory filesystem; host mounts opt-in and read-only under a copy-on-write overlay",
@@ -2563,6 +2797,7 @@
     "gvisor",
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "gVisor (runsc) user-space kernel as the untrusted-code boundary",
     "Dual runtime — runc containers for trusted durable services under the same lifecycle APIs",
@@ -2595,6 +2830,11 @@
    "description": "libkrun microVM CLI that packs a stopped Linux VM into a portable .smolmachine file and forks running machines copy-on-write, isolating agent workloads on macOS, Linux, and Windows hosts.",
    "isolation_type": [
     "microvm"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "fork-snapshot"
    ],
    "capabilities": [
     "libkrun VMM on Hypervisor.framework (macOS), KVM (Linux), and Windows Hypervisor Platform (Windows)",
@@ -2632,6 +2872,10 @@
    "isolation_type": [
     "microvm",
     "kvm"
+   ],
+   "security_properties": [
+    "egress-allowlist",
+    "fork-snapshot"
    ],
    "capabilities": [
     "Unified API over Firecracker (Linux/KVM) and QEMU (macOS); libkrun backend present under src/smolvm/runtime/",
@@ -2671,6 +2915,10 @@
     "kvm",
     "seccomp"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist"
+   ],
    "capabilities": [
     "Runs unmodified Docker/OCI images (e.g. python:slim, node:alpine) as hardware-isolated microVMs",
     "Embeds as a library with no root and no background service; optional server mode with REST API",
@@ -2706,6 +2954,10 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Linux guest on Apple Virtualization.framework (macOS); experimental KVM backend for Linux ARM64",
     "Ephemeral rootfs reset per run",
@@ -2740,6 +2992,7 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Apple Virtualization.framework Linux guest; ~10 s boot on an M1 MacBook Air per the author",
     "Bundled user-mode networking helper (vibe-usernet, Go); no root or kernel extension",
@@ -2775,6 +3028,10 @@
     "microvm",
     "kvm"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist"
+   ],
    "capabilities": [
     "Firecracker/KVM backend on Linux; Virtualization.framework backend on Apple Silicon macOS",
     "Network allow-list via --allow-host, editable while the VM runs (`allow-list add/delete`)",
@@ -2809,6 +3066,7 @@
    "isolation_type": [
     "microvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "macOS guest VM via Tart (Apple Virtualization.framework)",
     "Current working directory mounted into the guest",
@@ -2842,6 +3100,9 @@
    "description": "Go CLI that wraps a single Linux command in a Landlock ruleset with per-path read/write/exec rules and TCP bind/connect port restrictions, without root, containers, or seccomp.",
    "isolation_type": [
     "landlock"
+   ],
+   "security_properties": [
+    "audit-log"
    ],
    "capabilities": [
     "Per-path filesystem rules (--ro, --rox, --rw, --rwx), accepting files or directories",
@@ -2880,6 +3141,12 @@
     "landlock",
     "seccomp",
     "process"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "syscall-observability",
+    "rollback"
    ],
    "capabilities": [
     "Landlock filesystem, TCP port, and IPC scoping rules plus a seccomp-BPF deny filter applied before exec",
@@ -2920,6 +3187,7 @@
     "landlock",
     "seatbelt"
    ],
+   "security_properties": [],
    "capabilities": [
     "Fresh tmpfs $HOME per launch; agent credential state (~/.claude, ~/.claude.json) mounted only with --agent-state",
     "Network, GPU, display, X11, host /dev/shm, Docker socket, SSH, and systemd user bus all default off with paired --x/--no-x flags",
@@ -2956,6 +3224,11 @@
    "description": "Docker/Podman wrapper from StrongDM that runs a coding agent in a container while a sidecar container observes syscalls and enforces Cedar policies on file, exec, network, and MCP tool-call activity.",
    "isolation_type": [
     "container"
+   ],
+   "security_properties": [
+    "egress-allowlist",
+    "audit-log",
+    "syscall-observability"
    ],
    "capabilities": [
     "Cedar policies (permit/forbid) transpiled at load time into eBPF LSM rules and HTTP MITM proxy rules; forbid rules block, not just log",
@@ -2995,6 +3268,10 @@
     "user-namespace",
     "seatbelt"
    ],
+   "security_properties": [
+    "egress-allowlist",
+    "audit-log"
+   ],
    "capabilities": [
     "Declarative mkSandbox arguments for rwDirs/rwFiles/roDirs/roFiles, allowedPackages (PATH allowlist), and env passthrough",
     "allowedDomains routes HTTP/HTTPS through a filtering proxy with per-domain HTTP method lists; DNS and WebSockets blocked when active",
@@ -3031,6 +3308,11 @@
    "description": "Node CLI that runs Claude Code, Codex, or OpenCode in parallel Docker containers with a FUSE overlay workspace, locally, over SSH, or on Hetzner, Daytona, Vercel, E2B, or DigitalOcean, keeping git credentials on the host.",
    "isolation_type": [
     "container"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "human-approval",
+    "fork-snapshot"
    ],
    "capabilities": [
     "One command per box (agentbox claude) creating a Docker container with a FUSE overlay over the project workspace",
@@ -3071,6 +3353,13 @@
     "landlock",
     "seccomp"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "audit-log",
+    "threat-detection",
+    "syscall-observability"
+   ],
    "capabilities": [
     "Agent container with cap-drop=ALL, read-only rootfs, no-new-privileges, and a seccomp profile blocking about 150 syscalls (io_uring, userfaultfd, BPF, namespace creation, mount)",
     "Landlock ruleset applied by sandbox-seal before exec (workdir RW, system dirs RO); Landlock V3 (kernel 6.2+) is a hard requirement",
@@ -3107,6 +3396,11 @@
    "description": "Go CLI that runs Claude Code or Codex in capability-less Docker containers behind a deny-by-default egress stack of Envoy, a custom CoreDNS, and eBPF cgroup redirection, with domain, path, and method rules enforced via TLS MITM.",
    "isolation_type": [
     "container"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "audit-log"
    ],
    "capabilities": [
     "Agent containers run with no Linux capabilities; clawkerd as PID 1 drops to an unprivileged user",
@@ -3146,6 +3440,7 @@
     "container",
     "gvisor"
    ],
+   "security_properties": [],
    "capabilities": [
     "Every deployment container is created with Runtime runsc; setup.sh installs gVisor and registers it in the Docker daemon",
     "Drops SYS_ADMIN, NET_ADMIN, SYS_PTRACE, SYS_MODULE; no-new-privileges and apparmor docker-default",
@@ -3185,6 +3480,10 @@
     "user-namespace",
     "seatbelt"
    ],
+   "security_properties": [
+    "egress-allowlist",
+    "rollback"
+   ],
    "capabilities": [
     "Landlock rulesets built via raw syscalls with ABI 1-6 probing, including read-path denial and IPC scoping",
     "Hand-built seccomp-BPF filter blocking non-Unix socket(), mount-family syscalls, and io_uring",
@@ -3223,6 +3522,10 @@
     "seccomp",
     "seatbelt"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist"
+   ],
    "capabilities": [
     "Linux containment trampoline builds user, mount, PID, IPC and UTS namespaces, drops setup privileges and installs seccomp filters before the workload starts; startup aborts if any step fails",
     "macOS Seatbelt profile generated per process with default refusal; child processes inherit it",
@@ -3257,6 +3560,9 @@
    "description": "Async Python API that launches, controls and snapshots QEMU virtual machines for sandboxing agents, with prebuilt Ubuntu and Alpine images, on macOS, Linux and Windows hosts without root or Docker.",
    "isolation_type": [
     "kvm"
+   ],
+   "security_properties": [
+    "fork-snapshot"
    ],
    "capabilities": [
     "Full QEMU guest per sandbox, accelerated by KVM (Linux), HVF (macOS) or WHPX (Windows), with TCG emulation as fallback",
@@ -3293,6 +3599,12 @@
     "container",
     "user-namespace",
     "microvm"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "audit-log",
+    "threat-detection"
    ],
    "capabilities": [
     "Each cage is a workload container plus an egress container on an internal-only network; iptables drops all forwarding, IPv6 is disabled, and non-HTTP traffic is dropped unless cage.yaml permits it",
@@ -3333,6 +3645,11 @@
     "kvm",
     "container"
    ],
+   "security_properties": [
+    "egress-allowlist",
+    "audit-log",
+    "fork-snapshot"
+   ],
    "capabilities": [
     "One content-addressed DAG image store (no overlayfs) serves containers and VMs from the same image; per-task VMs get reflink clones on APFS, btrfs or XFS",
     "Firecracker MEMORY and ROOTFS snapshots, AES-256-GCM encrypted at rest and deduplicated into 64 KiB pages; fork of a running VM on Firecracker 1.18 or later",
@@ -3371,6 +3688,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Multi-language SDKs (Python/Java/JS/C#/Go planned)",
     "Unified API",
@@ -3400,6 +3718,9 @@
    "description": "Self-hostable agent runtime that gives each agent a persistent, SSH-reachable LXC/Incus box with per-tenant network isolation and an in-box MCP server; Kubernetes and LXC backends with GPU passthrough.",
    "isolation_type": [
     "container"
+   ],
+   "security_properties": [
+    "egress-allowlist"
    ],
    "capabilities": [
     "Persistent, SSH-reachable LXC/Incus box per agent",
@@ -3437,6 +3758,7 @@
    "isolation_type": [
     "user-namespace"
    ],
+   "security_properties": [],
    "capabilities": [
     "Native bubblewrap-isolated workspace per run (host unreachable)",
     "Control plane reaches the sandbox runtime over a unix socket with a bearer token",
@@ -3472,6 +3794,10 @@
    "isolation_type": [
     "microvm",
     "kvm"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "fork-snapshot"
    ],
    "capabilities": [
     "RustVMM + KVM microVM per sandbox (hardware-level isolation)",
@@ -3509,6 +3835,10 @@
     "gvisor",
     "microvm",
     "kvm"
+   ],
+   "security_properties": [
+    "egress-allowlist",
+    "fork-snapshot"
    ],
    "capabilities": [
     "Backend chosen per node; gVisor runsc (default, no /dev/kvm needed) or Firecracker (KVM, or PVM on cloud VMs without nested virtualization)",
@@ -3548,6 +3878,9 @@
     "microvm",
     "kvm"
    ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Firecracker microVMs scheduled across machines; single-node install via script or Docker image",
     "OCI images loaded on demand through overlaybd with local disk as a bounded cache",
@@ -3585,6 +3918,10 @@
     "microvm",
     "kvm"
    ],
+   "security_properties": [
+    "egress-allowlist",
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Backends selectable per sandbox with k7 create --backend kfd|kql|k7d; k7 install provisions K3s, Kata, Firecracker+jailer, QEMU, Longhorn, k7d",
     "k7d backend forks a running sandbox's disk and memory copy-on-write (k7 fork) and pauses/resumes VMs in place",
@@ -3621,6 +3958,10 @@
    "isolation_type": [
     "microvm",
     "kvm"
+   ],
+   "security_properties": [
+    "audit-log",
+    "fork-snapshot"
    ],
    "capabilities": [
     "Per-node sandboxd with warm pools refilled from golden snapshot exports; memberlist mesh redirects claims to the owning node",
@@ -3661,6 +4002,9 @@
     "microvm",
     "kvm"
    ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
    "capabilities": [
     "arrakis-restserver daemon with REST API to start, stop, snapshot, restore, destroy VMs; Go CLI client",
     "Snapshot-and-restore preserves running processes and modified files for backtracking",
@@ -3697,6 +4041,9 @@
    "isolation_type": [
     "container",
     "gvisor"
+   ],
+   "security_properties": [
+    "fork-snapshot"
    ],
    "capabilities": [
     "acquireSandbox(userKey) is idempotent; the same key returns the same sandbox from any lifecycle state",
@@ -3735,6 +4082,7 @@
     "container",
     "user-namespace"
    ],
+   "security_properties": [],
    "capabilities": [
     "HTTP JSON API for submissions with configurable time, memory, and output limits; webhooks on completion",
     "ioi/isolate sandbox per submission with limits set through judge0.conf",
@@ -3770,6 +4118,12 @@
     "container",
     "gvisor",
     "kata"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "audit-log",
+    "human-approval"
    ],
    "capabilities": [
     "Policy sets a minimum confinement class (Fence = hardened runc, Wall = gVisor, Vault = Kata, experimental); a host that cannot enforce it refuses to launch the run",
@@ -3809,6 +4163,7 @@
     "gvisor",
     "kata"
    ],
+   "security_properties": [],
    "capabilities": [
     "Declarative CRD",
     "gVisor + Kata support",
@@ -3843,6 +4198,7 @@
     "gvisor",
     "kata"
    ],
+   "security_properties": [],
    "capabilities": [
     "Managed gVisor/Kata runtime",
     "GKE integration",
@@ -3875,6 +4231,7 @@
    "isolation_type": [
     "gvisor"
    ],
+   "security_properties": [],
    "capabilities": [
     "Kubernetes CRD-based provisioning (built on kubernetes-sigs/agent-sandbox)",
     "gVisor isolation",
@@ -3910,6 +4267,9 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Sandbox pod lifecycle management",
     "Resource pooling",
@@ -3941,6 +4301,10 @@
    "isolation_type": [
     "container",
     "gvisor"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist"
    ],
    "capabilities": [
     "Warm pod pools",
@@ -3975,6 +4339,9 @@
    "isolation_type": [
     "microvm",
     "kvm"
+   ],
+   "security_properties": [
+    "fork-snapshot"
    ],
    "capabilities": [
     "Firecracker microVM per agent (KVM hardware isolation)",
@@ -4012,6 +4379,10 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist"
+   ],
    "capabilities": [
     "Isolated Kubernetes pod per agent",
     "Deny-all egress NetworkPolicy per agent",
@@ -4047,6 +4418,11 @@
    "isolation_type": [
     "kata",
     "microvm"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "fork-snapshot"
    ],
    "capabilities": [
     "Warm pool of pre-booted Kata VMs claimed per session; default 4 vCPU and 4 GB RAM per VM",
@@ -4086,6 +4462,11 @@
     "kata",
     "container"
    ],
+   "security_properties": [
+    "egress-allowlist",
+    "audit-log",
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Sandbox gateway over gRPC with mTLS plus an E2B-compatible HTTP surface (pkg/sandbox/e2b) for sessions, exec, files, PTY terminals, expose, and snapshots",
     "Auto-detects installed runsc, Kata, or firecracker-containerd shims and registers RuntimeClasses; gVisor is the recommended default",
@@ -4123,6 +4504,12 @@
     "container",
     "user-namespace"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "audit-log",
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Each Workspace runs in a pod whose supervisor launches the sandbox as a rootless container; root inside maps to an unprivileged user outside, allowing package installs and nested containers",
     "Egress restricted by CIDR and port, default-deny available, enforced by the supervisor outside the sandbox; read-only root filesystem and configurable Linux capabilities",
@@ -4159,6 +4546,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Container isolation",
     "Auto-scaling",
@@ -4189,6 +4577,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "API-first environments",
     "devcontainer.json support",
@@ -4221,6 +4610,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Full Linux VM",
     "devcontainer.json support",
@@ -4254,6 +4644,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Self-hosted",
     "Container and VM workspaces",
@@ -4285,6 +4676,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Provider-agnostic (Docker/SSH/K8s/cloud)",
     "devcontainer.json support",
@@ -4315,6 +4707,10 @@
    "description": "Docker/devcontainer sandbox that routes all container traffic through a transparent WireGuard-to-mitmproxy for allow/deny egress filtering and injects secrets at the proxy so the container never sees real credential values.",
    "isolation_type": [
     "container"
+   ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist"
    ],
    "capabilities": [
     "Devcontainer or standalone Docker sandbox",
@@ -4351,6 +4747,7 @@
     "container",
     "seccomp"
    ],
+   "security_properties": [],
    "capabilities": [
     "Rootless podman, one container per workspace (filesystem, process, network)",
     "pasta networking and seccomp profiles",
@@ -4386,6 +4783,9 @@
    "isolation_type": [
     "microvm",
     "kvm"
+   ],
+   "security_properties": [
+    "fork-snapshot"
    ],
    "capabilities": [
     "Docker-compatible socket proxied to a guest dockerd; Docker CLI and Compose files unchanged",
@@ -4424,6 +4824,7 @@
     "microvm",
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Provider-agnostic API",
     "Single SDK for multiple backends"
@@ -4452,6 +4853,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Framework integration",
     "Provider abstraction",
@@ -4482,6 +4884,7 @@
    "isolation_type": [
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Container isolation (Docker/Docker Sandboxes/Apple Container)",
     "WhatsApp/Telegram/Slack/Discord/Gmail integration",
@@ -4513,6 +4916,7 @@
     "container",
     "gvisor"
    ],
+   "security_properties": [],
    "capabilities": [
     "Docker container sandboxing (default)",
     "Optional gVisor hardening",
@@ -4549,6 +4953,7 @@
     "microvm",
     "container"
    ],
+   "security_properties": [],
    "capabilities": [
     "Five sandbox backends (E2B, Modal, Daytona, Vercel, local-docker)",
     "Native-protocol agent transports — Claude Code custom HTTP daemon, opencode SSE with Last-Event-ID resume, codex JSON-RPC WebSocket",
@@ -4584,6 +4989,7 @@
     "microvm",
     "wasm"
    ],
+   "security_properties": [],
    "capabilities": [
     "One sandbox per MCP connection, created on first sandbox_exec and destroyed when the connection closes",
     "Backends selectable by flag (--backend docker|e2b|modal|go_busybox|wasm); any OCI image for Docker/Podman, GPU and region options on Modal",
@@ -4621,6 +5027,9 @@
     "kvm",
     "microvm"
    ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
    "capabilities": [
     "KVM hardware isolation",
     "<125ms boot",
@@ -4656,6 +5065,9 @@
    "isolation_type": [
     "gvisor"
    ],
+   "security_properties": [
+    "syscall-observability"
+   ],
    "capabilities": [
     "Syscall interception in user space",
     "No hardware virtualization needed",
@@ -4688,6 +5100,7 @@
     "kata",
     "kvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Hardware VM per container",
     "OCI/CRI compatible",
@@ -4719,6 +5132,7 @@
    "isolation_type": [
     "kvm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Library-embeddable (no daemon)",
     "KVM isolation",
@@ -4750,6 +5164,9 @@
     "kvm",
     "microvm"
    ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
    "capabilities": [
     "KVM isolation",
     "Firecracker snapshot COW forking",
@@ -4780,6 +5197,9 @@
    "description": "Rust VMM on KVM and Microsoft Hypervisor built from rust-vmm crates, with paravirtualized-only devices, CPU/memory/PCI hotplug, live migration, and snapshot/restore for Linux and Windows guests.",
    "isolation_type": [
     "kvm"
+   ],
+   "security_properties": [
+    "fork-snapshot"
    ],
    "capabilities": [
     "Runs on KVM (Linux) and Microsoft Hypervisor (MSHV); x86-64 and AArch64, experimental riscv64",
@@ -4817,6 +5237,7 @@
    "isolation_type": [
     "seccomp"
    ],
+   "security_properties": [],
    "capabilities": [
     "Linux userland platform installs a seccomp-BPF filter that traps the program's system calls into the library OS",
     "Optional ELF syscall rewriter (--rewrite-syscalls) hooks syscall instructions ahead of time to cut trap overhead",
@@ -4848,6 +5269,7 @@
    "isolation_type": [
     "user-namespace"
    ],
+   "security_properties": [],
    "capabilities": [
     "User namespaces",
     "Mount namespaces",
@@ -4878,6 +5300,7 @@
    "isolation_type": [
     "seatbelt"
    ],
+   "security_properties": [],
    "capabilities": [
     "Filesystem access control",
     "Network control",
@@ -4909,6 +5332,7 @@
     "user-namespace",
     "seccomp"
    ],
+   "security_properties": [],
    "capabilities": [
     "Namespace isolation",
     "seccomp-BPF filtering",
@@ -4943,6 +5367,7 @@
    "isolation_type": [
     "landlock"
    ],
+   "security_properties": [],
    "capabilities": [
     "Filesystem access restrictions per path",
     "Unprivileged (no root)",
@@ -4974,6 +5399,7 @@
    "isolation_type": [
     "seccomp"
    ],
+   "security_properties": [],
    "capabilities": [
     "Syscall-level filtering",
     "BPF programmability",
@@ -5004,6 +5430,7 @@
    "isolation_type": [
     "user-namespace"
    ],
+   "security_properties": [],
    "capabilities": [
     "Process isolation (PID namespace)",
     "Filesystem isolation (mount namespace)",
@@ -5037,6 +5464,7 @@
     "user-namespace",
     "seccomp"
    ],
+   "security_properties": [],
    "capabilities": [
     "Namespace isolation",
     "seccomp-BPF filtering",
@@ -5070,6 +5498,7 @@
    "isolation_type": [
     "wasm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Memory-safe execution",
     "WASI capability-based security",
@@ -5103,6 +5532,7 @@
    "isolation_type": [
     "wasm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Memory-safe execution",
     "WASI support",
@@ -5135,6 +5565,7 @@
    "isolation_type": [
     "wasm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Distributed Wasm applications",
     "Capability-based security model",
@@ -5167,6 +5598,7 @@
    "isolation_type": [
     "wasm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Wasm Component Model",
     "MCP interface",
@@ -5199,6 +5631,7 @@
    "isolation_type": [
     "wasm"
    ],
+   "security_properties": [],
    "capabilities": [
     "Full CPython in Wasm",
     "Browser-grade isolation",
@@ -5229,6 +5662,9 @@
    "description": "CLI and SDK that compile Python or TypeScript/JavaScript tasks to WebAssembly and run them on Wasmtime/WASI under CPU-fuel, memory and timeout limits with filesystem and domain allowlists.",
    "isolation_type": [
     "wasm"
+   ],
+   "security_properties": [
+    "egress-allowlist"
    ],
    "capabilities": [
     "Compiles Python 3.13+ and TypeScript/JavaScript (Node.js 22+, npm packages and ES modules) to Wasm modules run on Wasmtime with WASI",
@@ -5266,6 +5702,11 @@
    "isolation_type": [
     "wasm"
    ],
+   "security_properties": [
+    "credential-proxy",
+    "egress-allowlist",
+    "fork-snapshot"
+   ],
    "capabilities": [
     "Full CPython 3.14 (componentize-py WASI build), so the standard library and pure-Python wheels run unmodified",
     "Configurable memory caps, CPU fuel limits and execution timeouts",
@@ -5302,6 +5743,7 @@
    "isolation_type": [
     "wasm"
    ],
+   "security_properties": [],
    "capabilities": [
     "pip install amla-sandbox ships the runtime as amla_sandbox.wasm; README states no Docker or VM required",
     "Guest languages JavaScript and shell (language=\"javascript\" / \"shell\")",

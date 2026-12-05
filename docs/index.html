@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>awesome agent sandboxes — filterable table</title>
-<meta name="description" content="Filterable, sortable table of sandboxes for AI agents: isolation tier, adoption effort, deployment model, license.">
+<meta name="description" content="Filterable, sortable table of sandboxes for AI agents: isolation tier, adoption effort, deployment model, security properties, license.">
 <style>
 :root {
   --bg: #ffffff;
@@ -188,7 +188,7 @@ noscript { display: block; padding: 16px; border: 1px solid var(--border); borde
     Generated from
     <a href="https://github.com/msyvr/awesome-agent-sandboxes/blob/main/data/sandboxes.yaml"><code>data/sandboxes.yaml</code></a>;
     this page reads the committed <a href="sandboxes.json"><code>sandboxes.json</code></a> and updates whenever the list does.
-    Click a name for details. Filters combine across groups (AND) and within a group (OR); a safety-research
+    Click a name for details. Filters combine across groups (AND) and within a group (OR), except Security, where an entry must have every selected property (hover one for its definition). A safety-research
     preset restricts the table to the tools named in the matching
     <a href="https://github.com/msyvr/awesome-agent-sandboxes/blob/main/docs/safety-research.md">safety-research</a> table.
   </footer>
@@ -207,6 +207,11 @@ const FACETS = [
     order: ["zero-config", "sign-up", "install", "compose"] },
   { key: "deployment_model", label: "Deployment",
     order: ["local", "self-hosted", "kubernetes", "cloud", "built-in"] },
+  /* List-valued: an entry can have several. Selected chips combine with AND
+     (entry must have every selected property); other facets combine with OR. */
+  { key: "security_properties", label: "Security", multi: true,
+    order: ["credential-proxy", "egress-allowlist", "audit-log", "human-approval",
+            "threat-detection", "syscall-observability", "rollback", "fork-snapshot"] },
   { key: "category", label: "Category", order: [] },
 ];
 
@@ -224,6 +229,7 @@ FACETS.forEach(f => state.sel[f.key] = new Set());
 
 let ENTRIES = [];
 let PRESETS = [];           // [{name, description, entries}]
+const DEFINITIONS = {};     // security property value -> definition
 const PRESET_SETS = {};     // name -> Set of entry names
 
 fetch("sandboxes.json")
@@ -231,6 +237,7 @@ fetch("sandboxes.json")
   .then(data => {
     ENTRIES = data.entries || [];
     PRESETS = data.presets || [];
+    (data.security_properties || []).forEach(p => DEFINITIONS[p.value] = p.definition);
     PRESETS.forEach(p => PRESET_SETS[p.name] = new Set(p.entries || []));
     document.getElementById("controls").hidden = false;
     document.getElementById("header-controls").hidden = false;
@@ -245,8 +252,13 @@ fetch("sandboxes.json")
       "Failed to load sandboxes.json (" + err.message + ") — see the repository README instead.";
   });
 
+function valuesOf(e, key) {
+  const v = e[key];
+  return Array.isArray(v) ? v : (v ? [v] : []);
+}
+
 function orderedValues(key, order) {
-  const present = [...new Set(ENTRIES.map(e => e[key]).filter(Boolean))];
+  const present = [...new Set(ENTRIES.flatMap(e => valuesOf(e, key)))];
   const known = order.filter(v => present.includes(v));
   const rest = present.filter(v => !order.includes(v)).sort();
   return known.concat(rest);
@@ -297,12 +309,13 @@ function buildFacets() {
   FACETS.forEach(f => {
     const { row, chips } = facetRow(f.label);
     orderedValues(f.key, f.order).forEach(v => {
-      const n = ENTRIES.filter(e => e[f.key] === v).length;
+      const n = ENTRIES.filter(e => valuesOf(e, f.key).includes(v)).length;
       const b = document.createElement("button");
       b.className = "chip";
       b.setAttribute("aria-pressed", "false");
       b.dataset.facet = f.key;
       b.dataset.value = v;
+      if (f.multi && DEFINITIONS[v]) b.title = DEFINITIONS[v];
       b.innerHTML = escapeHtml(v) + ' <span class="n">' + n + "</span>";
       b.addEventListener("click", () => {
         const sel = state.sel[f.key];
@@ -365,7 +378,13 @@ function visible() {
     if (state.oss && !e.open_source) return false;
     for (const f of FACETS) {
       const sel = state.sel[f.key];
-      if (sel.size && !sel.has(e[f.key])) return false;
+      if (!sel.size) continue;
+      if (f.multi) {
+        const have = valuesOf(e, f.key);
+        for (const v of sel) if (!have.includes(v)) return false;
+      } else if (!sel.has(e[f.key])) {
+        return false;
+      }
     }
     return true;
   });
@@ -456,6 +475,10 @@ function detailRow(e) {
     html += '<p class="muted">isolation: ' +
       e.isolation_type.map(t => "<code>" + escapeHtml(t) + "</code>").join(" ") +
       " · maintainer: " + escapeHtml(e.maintainer || "unknown") + "</p>";
+  }
+  if (e.security_properties && e.security_properties.length) {
+    html += '<p class="muted">security properties: ' +
+      e.security_properties.map(t => "<code>" + escapeHtml(t) + "</code>").join(" ") + "</p>";
   }
   html += '<div class="cols">';
   html += listCol("Capabilities", e.capabilities);

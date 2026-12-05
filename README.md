@@ -6,7 +6,7 @@ Whether you're a developer building with AI agents or someone using them for per
 
 > **Living repo.** This landscape is moving fast. A weekly automated discovery job posts newly found candidates as [open issues](https://github.com/msyvr/awesome-agent-sandboxes/issues?q=is%3Aopen+label%3Adiscovery) for review before they get added to the curated list. If you're looking for the bleeding edge, check those issues — but be aware they're unreviewed and discovery leans toward over-inclusion (rejection on review is common).
 
-> **Browse interactively.** The full list is also a [filterable, sortable table](https://msyvr.github.io/awesome-agent-sandboxes/) — filter by isolation tier, adoption effort, and deployment model to answer questions like "self-hosted microVM options I can just install."
+> **Browse interactively.** The full list is also a [filterable, sortable table](https://msyvr.github.io/awesome-agent-sandboxes/) — filter by isolation tier, adoption effort, deployment model and security property to answer questions like "self-hosted microVM options I can just install" or "local tools with both a credential proxy and an egress allowlist."
 
 <p align="center"><img src="docs/additions-chart.svg" alt="Additions chart" width="66%"></p>
 
@@ -522,7 +522,7 @@ The landscape at a glance, followed by per-category tables. Full per-entry detai
 <a id="sec-quick-triage"></a>
 ### Quick Triage
 
-Three views of the same landscape to help you find what fits.
+Four views of the same landscape to help you find what fits.
 
 #### How strong is the isolation?
 
@@ -552,6 +552,21 @@ Three views of the same landscape to help you find what fits.
 | **Local** | Runs on your machine, data stays local. | loop, Docker Sandboxes, nono, Anthropic sandbox-runtime (srt), NVIDIA OpenShell, +74 more |
 | **Self-hosted** | You host and manage the infrastructure. | OneCLI, temps, axern, mcp-runner, OpenSandbox, +21 more |
 | **Kubernetes** | Runs on a Kubernetes cluster. | Agent Sandbox (kubernetes-sigs), GKE Agent Sandbox, treadstone, openkruise/agents, sandbox0, +5 more |
+
+#### Which protections does it document beyond isolation?
+
+An entry can have several. Classified from each entry's own description; an entry missing a property may have it without documenting it here. The [table site](https://msyvr.github.io/awesome-agent-sandboxes/) filters on these.
+
+| Property | What it means | Entries | Examples |
+|----------|---------------|---------|----------|
+| **credential-proxy** | Real credentials stay outside the sandbox; a proxy or broker outside it applies them, so code inside holds no secret or only a placeholder. | 29 | Cloudflare Dynamic Workers, Declaw, InstaVM, Islo, Leap0, +24 more |
+| **egress-allowlist** | Outbound network access can be limited to listed destinations (domains, hosts, CIDRs or request rules), enforced outside the workload. | 55 | Modal, Cloudflare Dynamic Workers, Beam, Declaw, InstaVM, +50 more |
+| **audit-log** | Agent actions or enforcement decisions (commands, file or network access, tool calls, allow/deny verdicts) are recorded to a persistent log. | 20 | Declaw, InstaVM, Islo, nono, agentsh, +15 more |
+| **human-approval** | A person can approve or deny an individual action while the agent runs; the action waits for the decision. | 9 | pi-sandbox, loop, OneCLI, Anthropic sandbox-runtime (srt), agentsh, +4 more |
+| **threat-detection** | Automated run-time detection of malicious or anomalous behavior, such as exfiltration scanning, reverse-shell detection or a model-based monitor, beyond static allow/deny rules. | 5 | Declaw, code-on-incus, agent-glovebox, clampdown, agentcage |
+| **syscall-observability** | The workload's system calls can be observed, logged or decided individually at run time by a component outside it. | 7 | loop, agentsh, sevorix-lite, sandlock, Leash, +2 more |
+| **rollback** | Changes the agent makes to the user's files can be reviewed and discarded, or reverted after they land. | 8 | nono, envpod-ce, brood-box, alcless, hazmat, +3 more |
+| **fork-snapshot** | Sandbox state (disk, memory or both) can be captured as a snapshot or checkpoint and restored later or cloned into new sandboxes. | 38 | Runloop, Fly Sprites, Bunnyshell AI Sandboxes, Beam, Blaxel, +33 more |
 
 ---
 

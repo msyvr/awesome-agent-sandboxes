@@ -14,6 +14,8 @@ from generate_readme import (
     VALID_ISOLATION_TIERS,
     VALID_ADOPTION_EFFORTS,
     VALID_DEPLOYMENT_MODELS,
+    VALID_SECURITY_PROPERTIES,
+    SECURITY_PROPERTY_ORDER,
     ADOPTION_EFFORT_ORDER,
     CATEGORY_ORDER,
     validate_entry,
@@ -49,6 +51,7 @@ def make_entry(**overrides):
         "repo_url": "https://github.com/test/sandbox",
         "description": "A test sandbox.",
         "isolation_type": ["container"],
+        "security_properties": ["egress-allowlist"],
         "capabilities": ["cap1", "cap2"],
         "requirements": ["req1"],
         "limitations": ["lim1"],
@@ -556,6 +559,84 @@ class TestGenerateReferenceDoc:
 # ---------------------------------------------------------------------------
 # Vocabulary consistency: CATEGORY_ORDER covers all valid categories
 # ---------------------------------------------------------------------------
+
+class TestSecurityProperties:
+    def test_empty_list_is_valid(self):
+        assert validate_entry(make_entry(security_properties=[]), 0) == []
+
+    def test_multiple_values_valid(self):
+        entry = make_entry(security_properties=["credential-proxy", "audit-log", "fork-snapshot"])
+        assert validate_entry(entry, 0) == []
+
+    def test_missing_field_is_error(self):
+        entry = make_entry()
+        del entry["security_properties"]
+        errors = validate_entry(entry, 0)
+        assert any("missing required field 'security_properties'" in e for e in errors)
+
+    def test_null_field_is_error(self):
+        errors = validate_entry(make_entry(security_properties=None), 0)
+        assert any("security_properties" in e for e in errors)
+
+    def test_invalid_value(self):
+        errors = validate_entry(make_entry(security_properties=["credential-vault"]), 0)
+        assert any("invalid security_properties value 'credential-vault'" in e for e in errors)
+
+    def test_scalar_rejected(self):
+        errors = validate_entry(make_entry(security_properties="audit-log"), 0)
+        assert any("security_properties must be a list" in e for e in errors)
+
+    def test_duplicate_rejected(self):
+        errors = validate_entry(make_entry(security_properties=["audit-log", "audit-log"]), 0)
+        assert any("duplicate value in security_properties" in e for e in errors)
+
+    def test_order_covers_vocabulary_once(self):
+        values = [v for v, _ in SECURITY_PROPERTY_ORDER]
+        assert set(values) == VALID_SECURITY_PROPERTIES
+        assert len(values) == len(set(values))
+        assert all(d.strip() for _, d in SECURITY_PROPERTY_ORDER)
+
+    def test_definition_entry_lists_properties(self):
+        md = generate_definition_entry(make_entry(security_properties=["credential-proxy", "rollback"]))
+        assert "- **Security properties:** credential-proxy, rollback" in md
+
+    def test_definition_entry_omits_empty(self):
+        md = generate_definition_entry(make_entry(security_properties=[]))
+        assert "Security properties" not in md
+
+    def test_lens_table_counts_multi_valued(self):
+        entries = [
+            make_entry(name="A", security_properties=["credential-proxy", "audit-log"]),
+            make_entry(name="B", security_properties=["credential-proxy"]),
+            make_entry(name="C", security_properties=[]),
+        ]
+        table = generate_lens_table(entries, SECURITY_PROPERTY_ORDER, "security_properties")
+        cred = next(l for l in table.splitlines() if "**credential-proxy**" in l)
+        assert "| 2 | A, B |" in cred
+        assert "**rollback**" not in table  # no entries, no row
+
+    def test_payload_carries_definitions(self):
+        payload = build_site_payload([make_entry()])
+        assert [p["value"] for p in payload["security_properties"]] == [v for v, _ in SECURITY_PROPERTY_ORDER]
+
+    def test_credential_isolation_row_matches_data(self):
+        """Every tool named in the safety-research credential-isolation row must
+        carry credential-proxy in the data, so the hand-written table cannot
+        name a tool the classification disagrees with."""
+        import re
+
+        import yaml
+
+        doc = (YAML_PATH.parent.parent / "docs" / "safety-research.md").read_text()
+        row = next(l for l in doc.splitlines() if l.startswith("| Credential isolation |"))
+        names = [re.sub(r"\s*\(.*?\)", "", n).strip() for n in row.split("|")[2].split(",")]
+        with open(YAML_PATH) as f:
+            entries = {e["name"]: e for e in yaml.safe_load(f)}
+        missing = [n for n in names if n not in entries]
+        assert not missing, f"row names not in sandboxes.yaml: {missing}"
+        lacking = [n for n in names if "credential-proxy" not in entries[n]["security_properties"]]
+        assert not lacking, f"row names without credential-proxy: {lacking}"
+
 
 class TestVocabularyConsistency:
     def test_category_order_covers_all_valid(self):

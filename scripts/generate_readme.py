@@ -84,6 +84,38 @@ VALID_DEPLOYMENT_MODELS = {
     "kubernetes",
 }
 
+# Security properties: which protections an entry documents beyond its
+# isolation boundary. Multi-valued; order here is display order. Each
+# definition is the test applied when classifying an entry from its own
+# capabilities/notes text.
+SECURITY_PROPERTY_ORDER = [
+    ("credential-proxy",
+     "Real credentials stay outside the sandbox; a proxy or broker outside it applies them, "
+     "so code inside holds no secret or only a placeholder."),
+    ("egress-allowlist",
+     "Outbound network access can be limited to listed destinations (domains, hosts, CIDRs "
+     "or request rules), enforced outside the workload."),
+    ("audit-log",
+     "Agent actions or enforcement decisions (commands, file or network access, tool calls, "
+     "allow/deny verdicts) are recorded to a persistent log."),
+    ("human-approval",
+     "A person can approve or deny an individual action while the agent runs; the action "
+     "waits for the decision."),
+    ("threat-detection",
+     "Automated run-time detection of malicious or anomalous behavior, such as exfiltration "
+     "scanning, reverse-shell detection or a model-based monitor, beyond static allow/deny rules."),
+    ("syscall-observability",
+     "The workload's system calls can be observed, logged or decided individually at run "
+     "time by a component outside it."),
+    ("rollback",
+     "Changes the agent makes to the user's files can be reviewed and discarded, or "
+     "reverted after they land."),
+    ("fork-snapshot",
+     "Sandbox state (disk, memory or both) can be captured as a snapshot or checkpoint and "
+     "restored later or cloned into new sandboxes."),
+]
+VALID_SECURITY_PROPERTIES = {value for value, _ in SECURITY_PROPERTY_ORDER}
+
 # Display names and ordering for categories
 CATEGORY_ORDER = [
     # Products & services
@@ -150,6 +182,7 @@ REQUIRED_FIELDS = [
     "open_source",
     "description",
     "isolation_type",
+    "security_properties",
     "capabilities",
     "requirements",
     "limitations",
@@ -187,6 +220,19 @@ def validate_entry(entry: dict, index: int) -> list[str]:
 
     if "deployment_model" in entry and entry["deployment_model"] not in VALID_DEPLOYMENT_MODELS:
         errors.append(f"{name}: invalid deployment_model '{entry['deployment_model']}' — valid: {sorted(VALID_DEPLOYMENT_MODELS)}")
+
+    props = entry.get("security_properties")
+    if props is not None:
+        if not isinstance(props, list):
+            errors.append(f"{name}: security_properties must be a list (use [] for none)")
+        else:
+            for p in props:
+                if p not in VALID_SECURITY_PROPERTIES:
+                    errors.append(
+                        f"{name}: invalid security_properties value '{p}' — valid: {sorted(VALID_SECURITY_PROPERTIES)}"
+                    )
+            if len(props) != len(set(props)):
+                errors.append(f"{name}: duplicate value in security_properties")
 
     for list_field in ("capabilities", "requirements", "limitations"):
         val = entry.get(list_field)
@@ -250,6 +296,16 @@ def generate_lens_table(entries: list[dict], tier_order: list[tuple], tag_field:
                 if len(matching) > 5:
                     examples += f", +{len(matching) - 5} more"
                 lines.append(f"| **{label}** | {escape_md(description)} | {examples} |")
+    elif tag_field == "security_properties":
+        lines.append("| Property | What it means | Entries | Examples |")
+        lines.append("|----------|---------------|---------|----------|")
+        for value, description in tier_order:
+            matching = [e["name"] for e in entries if value in (e.get(tag_field) or [])]
+            if matching:
+                examples = ", ".join(matching[:5])
+                if len(matching) > 5:
+                    examples += f", +{len(matching) - 5} more"
+                lines.append(f"| **{value}** | {escape_md(description)} | {len(matching)} | {examples} |")
     elif tag_field == "deployment_model":
         lines.append("| Model | What it means | Examples |")
         lines.append("|-------|---------------|----------|")
@@ -368,6 +424,10 @@ def generate_definition_entry(entry: dict, heading_level: int = 4) -> str:
     isolation = ", ".join(entry.get("isolation_type", []))
     if isolation:
         lines.append(f"- **Isolation:** {isolation}")
+
+    props = ", ".join(entry.get("security_properties") or [])
+    if props:
+        lines.append(f"- **Security properties:** {props}")
 
     for label, field in [
         ("Capabilities", "capabilities"),
@@ -620,7 +680,7 @@ def generate_part2(entries: list[dict]) -> str:
     # --- Quick Triage (lenses) — subsection ---
     sections.append('<a id="sec-quick-triage"></a>')
     sections.append("### Quick Triage\n")
-    sections.append("Three views of the same landscape to help you find what fits.\n")
+    sections.append("Four views of the same landscape to help you find what fits.\n")
 
     sections.append("#### How strong is the isolation?\n")
     sections.append(generate_lens_table(entries, ISOLATION_TIER_ORDER, "isolation_tier"))
@@ -632,6 +692,15 @@ def generate_part2(entries: list[dict]) -> str:
 
     sections.append("#### Where does it run?\n")
     sections.append(generate_lens_table(entries, DEPLOYMENT_MODEL_ORDER, "deployment_model"))
+    sections.append("")
+
+    sections.append("#### Which protections does it document beyond isolation?\n")
+    sections.append(
+        "An entry can have several. Classified from each entry's own description; "
+        "an entry missing a property may have it without documenting it here. "
+        "The [table site](https://msyvr.github.io/awesome-agent-sandboxes/) filters on these.\n"
+    )
+    sections.append(generate_lens_table(entries, SECURITY_PROPERTY_ORDER, "security_properties"))
     sections.append("")
 
     # --- Category sections ---
@@ -748,6 +817,9 @@ def build_site_payload(entries: list[dict], presets: list[dict] | None = None) -
         "generated_from": "data/sandboxes.yaml",
         "count": len(entries),
         "presets": presets or [],
+        "security_properties": [
+            {"value": v, "definition": d} for v, d in SECURITY_PROPERTY_ORDER
+        ],
         "entries": entries,
     }
 
