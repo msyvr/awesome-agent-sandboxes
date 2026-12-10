@@ -403,6 +403,21 @@ Hosted Firecracker and Cloud Hypervisor microVM sandboxes for agent harnesses an
 
 _Notes: Closest to Modal in scope (compute plus orchestration) and to E2B/Daytona in the sandbox API, with the Harbor eval integration and hosted Git as distinguishing pieces. SOC 2 Type II, HIPAA, EU data residency, and zero data retention are stated on the docs introduction. Backed by Redpoint and Amplify per the landing page; repo has 996 stars and daily commits at inclusion. Open-source components are the SDKs/CLI (Apache-2.0); platform proprietary._
 
+<a id="ref-tuist-sandboxes"></a>
+### Tuist Sandboxes
+
+**Maintainer:** Tuist · **License:** MIT AND MPL-2.0 · [Home](https://tuist.dev/en/docs/guides/features/sandboxes) · [Repo](https://github.com/tuist/tuist)
+
+Managed Linux and macOS virtual machines for coding agents, Linux on Firecracker microVMs and macOS on Apple silicon Macs with Xcode and the iOS simulators, which pause when idle and resume with their files and build products.
+
+- **Isolation:** microvm
+- **Security properties:** fork-snapshot
+- **Capabilities:** "Each sandbox is its own virtual machine. Sandboxes don't share a file system, memory or processes with each other or with CI jobs" (security docs); Linux sandboxes are Firecracker microVMs run by the sandboxd daemon (infra/sandboxd in the public repository); macOS sandboxes are Tart virtual machines on Apple silicon (infra/tart-kubelet); macOS sandboxes run a chosen Xcode version with its simulators, the same image as the vendor's CI runners; Pause when idle and resume with files, build products and installed tools; paused sandboxes are not billed; Repository prebuilds run a setup script on a builder Mac and save its disks, and new Macs for that repository boot from the saved snapshot; Commands get a short-lived identity token, minted per command, for the vendor's build cache, so the sandbox holds no long-lived cache credential; Organization admins can cap running sandboxes per member and restrict each sandbox to its creator; CLI, REST API, MCP server, TypeScript adapters for the Vercel AI SDK and Mastra, and integrations that run Amp orbs and Claude Managed Agents and Claude Code sessions in Tuist sandboxes
+- **Requirements:** Tuist account; Usage-based pricing
+- **Limitations:** "A sandbox can reach the internet"; there is no egress allowlist (per-account egress allowlists are listed as not yet built in infra/sandboxd/AGENTS.md); No credential brokering; variables passed with --env are visible inside the sandbox; GPU support and self-hosting are not documented
+
+_Notes: The macOS sandboxes, with Xcode and simulators, let agents build, test and run iOS and Mac apps. Sandboxes run on the same fleet as the vendor's CI runners and use the same build cache. Sandbox code is in the public tuist/tuist repository (MIT, with the server under MPL-2.0), but only the hosted service is documented._
+
 <a id="ref-vercel-sandbox"></a>
 ### Vercel Sandbox
 

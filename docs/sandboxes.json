@@ -1,6 +1,6 @@
 {
  "generated_from": "data/sandboxes.yaml",
- "count": 159,
+ "count": 160,
  "presets": [
   {
    "name": "RL training",
@@ -1178,6 +1178,45 @@
     "AgentCore Runtime enforces session-to-user mapping only on platform V2 microVM runtimes; on V1 the client backend must enforce it"
    ],
    "notes": "Surfaced via the awesome-sandbox peer list. AWS access is granted through the session's IAM execution role; the documentation read does not say whether role credentials are readable by code in the sandbox, which decides how much a compromised session can exfiltrate in public-network mode. Declaw and Deno Sandbox instead keep secrets outside the VM and substitute them at a proxy. The sandbox network mode (AWS services only) is a fixed preset where other cloud-managed entries offer per-domain allowlists.",
+   "isolation_tier": "microvm",
+   "adoption_effort": "sign-up",
+   "deployment_model": "cloud"
+  },
+  {
+   "name": "Tuist Sandboxes",
+   "category": "cloud-managed",
+   "maintainer": "Tuist",
+   "open_source": true,
+   "license": "MIT AND MPL-2.0",
+   "url": "https://tuist.dev/en/docs/guides/features/sandboxes",
+   "repo_url": "https://github.com/tuist/tuist",
+   "description": "Managed Linux and macOS virtual machines for coding agents, Linux on Firecracker microVMs and macOS on Apple silicon Macs with Xcode and the iOS simulators, which pause when idle and resume with their files and build products.",
+   "isolation_type": [
+    "microvm"
+   ],
+   "security_properties": [
+    "fork-snapshot"
+   ],
+   "capabilities": [
+    "\"Each sandbox is its own virtual machine. Sandboxes don't share a file system, memory or processes with each other or with CI jobs\" (security docs)",
+    "Linux sandboxes are Firecracker microVMs run by the sandboxd daemon (infra/sandboxd in the public repository); macOS sandboxes are Tart virtual machines on Apple silicon (infra/tart-kubelet)",
+    "macOS sandboxes run a chosen Xcode version with its simulators, the same image as the vendor's CI runners",
+    "Pause when idle and resume with files, build products and installed tools; paused sandboxes are not billed",
+    "Repository prebuilds run a setup script on a builder Mac and save its disks, and new Macs for that repository boot from the saved snapshot",
+    "Commands get a short-lived identity token, minted per command, for the vendor's build cache, so the sandbox holds no long-lived cache credential",
+    "Organization admins can cap running sandboxes per member and restrict each sandbox to its creator",
+    "CLI, REST API, MCP server, TypeScript adapters for the Vercel AI SDK and Mastra, and integrations that run Amp orbs and Claude Managed Agents and Claude Code sessions in Tuist sandboxes"
+   ],
+   "requirements": [
+    "Tuist account",
+    "Usage-based pricing"
+   ],
+   "limitations": [
+    "\"A sandbox can reach the internet\"; there is no egress allowlist (per-account egress allowlists are listed as not yet built in infra/sandboxd/AGENTS.md)",
+    "No credential brokering; variables passed with --env are visible inside the sandbox",
+    "GPU support and self-hosting are not documented"
+   ],
+   "notes": "The macOS sandboxes, with Xcode and simulators, let agents build, test and run iOS and Mac apps. Sandboxes run on the same fleet as the vendor's CI runners and use the same build cache. Sandbox code is in the public tuist/tuist repository (MIT, with the server under MPL-2.0), but only the hosted service is documented.",
    "isolation_tier": "microvm",
    "adoption_effort": "sign-up",
    "deployment_model": "cloud"
