@@ -3507,6 +3507,38 @@
   adoption_effort: install
   deployment_model: local
 
+- name: FinShield
+  category: standalone
+  maintainer: Finogeeks
+  open_source: false
+  license: null
+  url: https://github.com/finogeeks/finsafe
+  repo_url: https://github.com/finogeeks/finsafe
+  description: Drop-in, OS-enforced sandboxing for existing AI agents, built around zero trust, zero rewrites and low latency.
+  isolation_type: [process, seatbelt, user-namespace, seccomp, landlock]
+  security_properties: []
+  capabilities:
+    - Configurable read-only, writable and denied access rules for selected file paths
+    - Windows AppContainer and Job/UI controls for configured file, process, system and desktop permissions
+    - macOS Seatbelt policies through sandbox-exec
+    - Linux bubblewrap isolation with applicable seccomp, Landlock and cgroup v2 controls
+    - Integration routes for existing agents, including Codex, Claude Code and a Windows Kilo CLI plugin
+  requirements:
+    - Platform-specific host setup and a supported CLI, launcher or plugin route
+    - Personal Edition is free under the Finogeeks product terms
+  limitations:
+    - Closed-source runtime; the public repository contains releases and documentation
+    - Platform capabilities depend on the host, configuration and integration route
+    - Default Windows rules allow broad filesystem writes outside specifically denied or read-only paths
+    - Request-content inspection requires a supported route through the separately configured Inspector
+  notes: >-
+    Runs existing agents and their tools under the host operating system's isolation controls.
+    The Windows Kilo integration covers the local interactive CLI TUI.
+    Capabilities and limitations are documented in the linked public README.
+  isolation_tier: process
+  adoption_effort: install
+  deployment_model: local
+
 # =============================================================================
 # Self-Hosted Sandbox Platforms
 # =============================================================================

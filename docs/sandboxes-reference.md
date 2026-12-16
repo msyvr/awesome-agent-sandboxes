@@ -920,6 +920,20 @@ Container-free CLI sandbox using OS-native primitives for network domain allowli
 
 _Notes: Lightest-weight option for wrapping agent processes with real isolation — no container runtime needed. Inspired by Anthropic's srt. Built-in agent templates mean zero config for common agents. Well-documented security model and architecture. Moved from the Use-Tusk org to fencesandbox in 2026-08 (old URL redirects). GreyhavenHQ/greywall is a fork adding an allow-by-default observe mode, a live network dashboard, and a learning mode that generates least-privilege profiles from syscall traces; it is not listed separately because the enforcement core is fence's._
 
+<a id="ref-finshield"></a>
+### FinShield
+
+**Maintainer:** Finogeeks · **License:** Closed source · [Home](https://github.com/finogeeks/finsafe)
+
+Drop-in, OS-enforced sandboxing for existing AI agents, built around zero trust, zero rewrites and low latency.
+
+- **Isolation:** process, seatbelt, user-namespace, seccomp, landlock
+- **Capabilities:** Configurable read-only, writable and denied access rules for selected file paths; Windows AppContainer and Job/UI controls for configured file, process, system and desktop permissions; macOS Seatbelt policies through sandbox-exec; Linux bubblewrap isolation with applicable seccomp, Landlock and cgroup v2 controls; Integration routes for existing agents, including Codex, Claude Code and a Windows Kilo CLI plugin
+- **Requirements:** Platform-specific host setup and a supported CLI, launcher or plugin route; Personal Edition is free under the Finogeeks product terms
+- **Limitations:** Closed-source runtime; the public repository contains releases and documentation; Platform capabilities depend on the host, configuration and integration route; Default Windows rules allow broad filesystem writes outside specifically denied or read-only paths; Request-content inspection requires a supported route through the separately configured Inspector
+
+_Notes: Runs existing agents and their tools under the host operating system's isolation controls. The Windows Kilo integration covers the local interactive CLI TUI. Capabilities and limitations are documented in the linked public README._
+
 <a id="ref-gbash"></a>
 ### gbash
 
