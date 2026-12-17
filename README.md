@@ -541,7 +541,7 @@ Four views of the same landscape to help you find what fits.
 
 | Tier | Mechanism | Examples | Trade-off |
 |------|-----------|----------|-----------|
-| **Hardware VM (KVM)** | Full hardware virtualization with separate kernel per sandbox. | Box (ascii.dev), Freestyle, Morph Cloud, Alibaba Cloud AgentBay, locki, +13 more | Higher overhead and resource use; requires KVM/hypervisor. |
+| **Hardware VM (KVM)** | Full hardware virtualization with separate kernel per sandbox. | Box (ascii.dev), Freestyle, Morph Cloud, Alibaba Cloud AgentBay, locki, +14 more | Higher overhead and resource use; requires KVM/hypervisor. |
 | **MicroVM** | Lightweight VMs (e.g., Firecracker) with fast startup and low overhead. | E2B, Modal, Runloop, Northflank, Fly Sprites, +38 more | Slightly weaker than full VMs; Linux-only for most options. |
 | **Container / User-space Kernel** | Shared kernel with namespace or syscall isolation (Docker, gVisor). | Daytona, Beam, OneCLI, agent-infra/sandbox, llm-sandbox, +42 more | Shared kernel means a kernel exploit can bypass isolation. |
 | **Process-level** | OS-level restrictions on a process (namespaces, LSMs, Seatbelt). | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, loop, opencode-sandbox, +34 more | Weakest containment boundary; not for adversarial workloads. |
@@ -553,7 +553,7 @@ Four views of the same landscape to help you find what fits.
 |--------|---------------|----------|
 | **Zero-config** | Built into the agent — sandboxing is on by default with no setup. | Claude Code Sandbox, OpenAI Codex Sandbox |
 | **Sign up for a service** | Create an account and use a cloud API/SDK. No local infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +28 more |
-| **Install a tool** | Install a standalone tool or runtime on your machine. | pi-sandbox, loop, OneCLI, opencode-sandbox, Docker Sandboxes, +95 more |
+| **Install a tool** | Install a standalone tool or runtime on your machine. | pi-sandbox, loop, OneCLI, opencode-sandbox, Docker Sandboxes, +96 more |
 | **Compose building blocks** | Assemble from OS primitives or VM runtimes. Requires systems knowledge. | axern, mcp-runner, k7, cocoon sandbox, Wardyn, +19 more |
 
 #### Where does it run?
@@ -562,7 +562,7 @@ Four views of the same landscape to help you find what fits.
 |-------|---------------|----------|
 | **Built into agent** | Sandboxing ships with the agent itself. | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, opencode-sandbox |
 | **Cloud managed** | Runs on someone else's infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +30 more |
-| **Local** | Runs on your machine, data stays local. | loop, Docker Sandboxes, nono, Anthropic sandbox-runtime (srt), NVIDIA OpenShell, +78 more |
+| **Local** | Runs on your machine, data stays local. | loop, Docker Sandboxes, nono, Anthropic sandbox-runtime (srt), NVIDIA OpenShell, +79 more |
 | **Self-hosted** | You host and manage the infrastructure. | OneCLI, temps, axern, mcp-runner, OpenSandbox, +22 more |
 | **Kubernetes** | Runs on a Kubernetes cluster. | Agent Sandbox (kubernetes-sigs), GKE Agent Sandbox, treadstone, openkruise/agents, sandbox0, +5 more |
 
@@ -579,7 +579,7 @@ An entry can have several. Classified from each entry's own description; an entr
 | **threat-detection** | Automated run-time detection of malicious or anomalous behavior, such as exfiltration scanning, reverse-shell detection or a model-based monitor, beyond static allow/deny rules. | 8 | Declaw, Claude Code Sandbox, OpenAI Codex Sandbox, code-on-incus, agent-glovebox, +3 more |
 | **syscall-observability** | The workload's system calls can be observed, logged or decided individually at run time by a component outside it. | 8 | loop, Anthropic sandbox-runtime (srt), agentsh, sevorix-lite, sandlock, +3 more |
 | **rollback** | Changes the agent makes to the user's files can be reviewed and discarded, or reverted after they land. | 12 | Claude Code Sandbox, OpenAI Codex Sandbox, nono, envpod-ce, brood-box, +7 more |
-| **fork-snapshot** | Sandbox state (disk, memory or both) can be captured as a snapshot or checkpoint and restored later or cloned into new sandboxes. | 50 | E2B, Daytona, Modal, Runloop, Fly Sprites, +45 more |
+| **fork-snapshot** | Sandbox state (disk, memory or both) can be captured as a snapshot or checkpoint and restored later or cloned into new sandboxes. | 51 | E2B, Daytona, Modal, Runloop, Fly Sprites, +46 more |
 
 ---
 
@@ -685,6 +685,7 @@ Tools you install and run on your own machine to sandbox an agent or process: ho
 | [microsandbox](https://github.com/superradcompany/microsandbox) | Yes | microvm | Local-first: the default deployment needs no external server, and credentials stay in host memory behind placeholders, the same design as shuru and matchlock. The README scopes it broadly (agents, user code, plugins, CI jobs, scrapers), not only key-handling workloads. |
 | [monty](https://github.com/pydantic/monty) | Yes (MIT) | process | Different approach from Pyodide — a custom Rust interpreter rather than CPython compiled to Wasm. Will power Pydantic AI's codemode feature. Backed by Pydantic, but explicitly experimental. Categorized in the wasm tier because language-runtime sandboxing fits the same isolation strength characterization (fastest/lightest, limited to specific runtimes), even though it's not actually Wasm. |
 | [mudroom](https://kernel-hunter.github.io/mudroom/) | Yes (MIT) | microvm, container | Nearest entry is brood-box (microVM plus per-file diff review before changes land). mudroom reviews at hunk granularity, undoes applies after the fact, protects concurrent user edits, and attributes each network connection to the program that made it. Its README compares itself, as of 2026-09-30, with Docker Sandboxes, ArcBox and Claude Code sandboxing on the question of when agent writes reach the real folder. 22 GitHub stars at inclusion (2026-12). |
+| [Nido](https://github.com/Josepavese/nido) | Yes (MIT) | kvm | MCP-native rather than a library or SDK: an agent spawns, inspects and removes VMs through MCP tools over stdio, while the same binary serves CLI and TUI users. Closest peers in isolation tier are cleanroom (Firecracker) and boxlite (libkrun), but Nido targets full cloud-image Linux guests with linked clones instead of OCI workloads. It ships no credential proxy or in-guest network policy layer, so pair it with host firewall rules and per-VM secret handling. |
 | [nono](https://nono.sh) | Yes (Apache-2.0) | landlock, seatbelt | Unique combination of properties no other tool offers: credential proxy (API keys never enter the sandbox), attestation, and atomic rollback. Easy setup (brew install, then nono run -- claude). Very active development. |
 | [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) | Yes (Apache-2.0) | landlock, seccomp | NVIDIA backing gives visibility. OPA/Rego policy support targets enterprise governance workflows. Announced at GTC 2026. An ecosystem has formed on top of it rather than beside it: NVIDIA/NemoClaw (22k stars) is the agent-facing reference stack that runs OpenClaw, Hermes, and LangChain Deep Agents inside OpenShell sandboxes; lensapp/openshell-k8s-operator exposes OpenShell sandboxes as Kubernetes CRDs over the kubernetes-sigs Agent Sandbox controller; openshift-online/hypershell manages OpenShell gateway fleets across clouds; OpenRod/OpenRod is a local web console for creating sandboxes and editing OpenShell egress policy. None adds isolation of its own, so they are noted here rather than listed. |
 | [pixels](https://github.com/deevus/pixels) | Yes (MIT) | container | Second Incus-based entry alongside code-on-incus, but distinct differentiators: ZFS snapshot fan-out makes spinning up N task containers from a "ready" base a first-class primitive, and the built-in MCP server fits the "MCP server sandboxing" specialized use case called out in the raised-bar criteria. Has a SECURITY.md with documented threat model. |

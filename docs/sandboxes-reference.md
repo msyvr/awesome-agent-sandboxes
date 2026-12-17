@@ -1170,6 +1170,21 @@ Mac app and cross-platform CLI that runs a coding agent on a copy-on-write clone
 
 _Notes: Nearest entry is brood-box (microVM plus per-file diff review before changes land). mudroom reviews at hunk granularity, undoes applies after the fact, protects concurrent user edits, and attributes each network connection to the program that made it. Its README compares itself, as of 2026-09-30, with Docker Sandboxes, ArcBox and Claude Code sandboxing on the question of when agent writes reach the real folder. 22 GitHub stars at inclusion (2026-12)._
 
+<a id="ref-nido"></a>
+### Nido
+
+**Maintainer:** Josepavese · **License:** MIT · [Home](https://github.com/Josepavese/nido)
+
+Local VM manager for AI agents that boots QEMU/KVM virtual machines with linked clones, cloud images, and MCP/CLI control.
+
+- **Isolation:** kvm
+- **Security properties:** fork-snapshot
+- **Capabilities:** QEMU/KVM hardware-virtualized Linux guests; Built-in stdio MCP server exposing VM lifecycle tools, resources and event subscriptions; QCOW2 linked clones from one shared base image; Disk snapshots with offline restore; Cloud-image catalog plus templates and blueprints; SSH access and port forwarding into each VM; CLI with JSON output and an interactive terminal dashboard
+- **Requirements:** QEMU and QEMU utilities on the host; Linux with KVM, macOS with HVF, or Windows with WHPX; An MCP client for the agent-driven path
+- **Limitations:** Single-host manager, no multi-tenant API or scheduler; Guests come from cloud images and blueprints rather than arbitrary OCI images; QEMU is an external host dependency
+
+_Notes: MCP-native rather than a library or SDK: an agent spawns, inspects and removes VMs through MCP tools over stdio, while the same binary serves CLI and TUI users. Closest peers in isolation tier are cleanroom (Firecracker) and boxlite (libkrun), but Nido targets full cloud-image Linux guests with linked clones instead of OCI workloads. It ships no credential proxy or in-guest network policy layer, so pair it with host firewall rules and per-VM secret handling._
+
 <a id="ref-nono"></a>
 ### nono
 
