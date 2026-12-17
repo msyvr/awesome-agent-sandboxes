@@ -12,24 +12,19 @@ Review open discovery issues, investigate candidates, add approved entries to th
 - `/review-candidates` — Review all open discovery issues
 - `/review-candidates 8` — Review a specific issue number
 
-## Known gaps — raise these before starting
-
-One improvement identified on 2026-09-03 remains deferred. **Mention it to the user at the start of a review and ask whether to fold it in**, rather than silently working around it again.
+## Schema facets added for known gaps
 
 **Repo renames (implemented 2026-11-23).** `check_staleness()` in `scripts/discover.py` compares each listed repo's stored owner/repo with the `full_name` GitHub returns (the API follows renames and transfers) and reports a mismatch as "Repository moved to …" in the staleness issue. `main()` runs staleness first and adds the moved-to URLs to the known sets, so a moved repo no longer resurfaces as a candidate. Act on those staleness rows by updating `url` and `repo_url`. Before this, srt, Capsule and forkd all came back as false candidates in the 2026-11 backlog.
 
-**No structured field for security properties** (larger, ~a session). What now distinguishes entries is which security properties they have, and that information exists only as free text in `capabilities` and `notes`. Nothing can filter or count it. Consequences visible in the 2026-09-03 review: verifying nono's "only sandbox combining kernel enforcement + credential isolation + atomic rollback + cryptographic audit chain" claim required grepping prose across 143 entries; the `docs/safety-research.md` tables and `data/presets.yaml` are hand-maintained name lists that drift each time entries are added; and the credential-proxy property went from 4 entries to 16 in one month without anything surfacing that shift.
+**Security properties (implemented 2026-12-04).** Every entry carries `security_properties`, a list from a fixed vocabulary whose definitions live in `SECURITY_PROPERTY_ORDER` in `scripts/generate_readme.py`: credential-proxy, egress-allowlist, audit-log, human-approval, threat-detection, syscall-observability, rollback, fork-snapshot. The generator rejects unknown values, duplicates, and a missing field (`[]` is valid). The README has a fourth Quick Triage table with counts per property, and the table site has a Security facet whose chips combine with AND. The first classification read each entry's own `capabilities` and `notes`; an entry without a value may have the property undocumented, and older (April 2026) entries with terse capability lists are the likeliest gaps — E2B, Docker Sandboxes and NVIDIA OpenShell have none recorded. When a review touches such an entry, fill the field from what you read. `tests/test_generate.py` checks that every tool in the safety-research credential-isolation row has credential-proxy.
 
-Proposed shape, mirroring `isolation_type`:
+**Verification queue for terse entries (started 2026-12-04).** The text-only classification undercounts: a five-entry pilot against primary sources (E2B, Vercel Sandbox, Docker Sandboxes, microsandbox, Agent Sandbox (kubernetes-sigs)) found 15 properties where the entries recorded none, and stale facts in three of them. Each review verifies the next **3** entries below, then deletes them from this list. Per entry: one subagent, at most 5 page reads (README via `gh api`, docs pages via WebFetch), given the eight definitions and the entry's current capabilities, returning only a property table (verdict, quoted sentence of 30 words or fewer, source URL) plus statements the sources contradict. The pilot cost 47k–76k subagent tokens per entry (mean 59k). Apply findings to `security_properties`, capabilities and limitations, and add new credential-proxy tools to the safety-research credential-isolation row.
 
-```yaml
-security_properties: [credential-proxy, egress-allowlist, fork-snapshot, audit-log,
-                      syscall-observability, human-approval, threat-detection, rollback]
-```
+Products (23; 8 done 2026-12-04 — Daytona, Modal, Claude Code Sandbox, OpenAI Codex Sandbox, srt, Cloudflare Dynamic Workers (split off Cloudflare Sandbox SDK), OpenSandbox, GKE Agent Sandbox): Runloop, Fly Sprites, Northflank, CodeSandbox SDK, Bunnyshell AI Sandboxes, Superserve, Agent Safehouse, scode, agent-infra/sandbox, llm-sandbox, jailoc, sand, alcless, EdgeBox, sandcastle, Koyeb, Ona (formerly Gitpod), GitHub Codespaces, Coder, DevPod, ComputeSDK, LangChain Sandboxes, NanoClaw.
 
-Doing it means: a `VALID_SECURITY_PROPERTIES` set plus validation in `scripts/generate_readme.py`, a classification pass over all entries (read `capabilities`/`notes` already in the file — **do not re-fetch the projects**, the text was written from source), site filter chips in `docs/index.html`, and ideally generating the safety-research tables from the data instead of maintaining them by hand.
+Building blocks (16, lower expected yield; verify after the products or skip). Wassette, checked 2026-12-04 as a test, gained one property (egress-allowlist) where the products gained two to four each: Firecracker, gVisor, Kata Containers, libkrun, Zeroboot, bubblewrap (bwrap), macOS Seatbelt / sandbox-exec, Firejail, Landlock LSM, seccomp-BPF, Linux Namespaces + cgroups, nsjail, Wasmtime, WasmEdge, wasmCloud, Pyodide.
 
-Full reasoning: [docs/strategy-update-2026-09-03.md](docs/strategy-update-2026-09-03.md).
+Not built: generating the `docs/safety-research.md` tables from the field. The rows carry hand-written trade-off commentary, and several rows (observability/intervention, reproducibility) do not map to a single property.
 
 ## Process
 
@@ -120,6 +115,7 @@ For each approved entry, add to `data/sandboxes.yaml` with the full schema:
   repo_url: ...
   description: ...    # one sentence
   isolation_type: ... # list, from controlled vocabulary
+  security_properties: [...] # list from SECURITY_PROPERTY_ORDER; [] if none documented
   capabilities: ...   # list
   requirements: ...   # list
   limitations: ...    # list
@@ -166,6 +162,8 @@ After adding entries, check whether the new additions affect claims made in `doc
 - Does the nono "only sandbox that combines..." claim still hold? Check if any new entry has ALL FOUR: kernel enforcement + credential isolation + atomic rollback + cryptographic audit chain.
 - Does the decision tree need updating? New entries with credential proxy, microVM isolation, or novel properties may deserve a branch.
 - Does the Quick Start section need a new option? Only if the new entry is both easy to set up AND offers properties the existing Quick Start options don't cover.
+
+Classify `security_properties` against the definitions in `SECURITY_PROPERTY_ORDER`, from the entry text you just wrote. A property counts only when the entry states it: a vault that hands secrets to the sandbox is not credential-proxy, a network on/off switch is not egress-allowlist, persistent storage alone is not fork-snapshot, and workspace review of the user's files is rollback while restoring sandbox state is fork-snapshot.
 
 **Safety Research checks:**
 - **RL training table**: Does any new entry offer GPU support, fast resets, or self-hosted scale?

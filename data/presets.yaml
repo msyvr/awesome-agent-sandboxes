@@ -22,6 +22,7 @@
     - Beam
     - AgentENV
     - k7
+    - Pullrun
 
 - name: Capability evaluation
   description: Syscall observability, credential isolation, audit trails, intervention, reproducibility
@@ -47,6 +48,21 @@
     - Morph Cloud
     - Strands Box
     - Deno Sandbox
+    - Cordium
+    - Wardyn
+    - agentcage
+    - E2B
+    - Vercel Sandbox
+    - Docker Sandboxes
+    - microsandbox
+    - Daytona
+    - Modal
+    - hotcell
+    - Claude Code Sandbox
+    - OpenAI Codex Sandbox
+    - OpenSandbox
+    - Cloudflare Sandbox SDK
+    - Anthropic sandbox-runtime (srt)
 
 - name: Adversarial red-teaming
   description: Hardware VM containment, escape detection, network monitoring
@@ -67,3 +83,4 @@
     - matchlock
     - clawker
     - sandlock
+    - agentcage

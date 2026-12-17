@@ -7,6 +7,13 @@
 # isolation_tier values: hardware-vm, microvm, container, process, wasm
 # adoption_effort values: zero-config, sign-up, install, compose
 # deployment_model values: cloud, local, built-in, self-hosted, kubernetes
+#
+# security_properties values (a list, empty if none is documented; definitions
+#   in SECURITY_PROPERTY_ORDER in scripts/generate_readme.py):
+#   credential-proxy, egress-allowlist, audit-log, human-approval,
+#   threat-detection, syscall-observability, rollback, fork-snapshot
+#   Classified from each entry's own capabilities and notes text; an absent
+#   value means the entry does not document the property.
 
 # =============================================================================
 # Cloud Managed Sandboxes
@@ -23,26 +30,31 @@
   license: Apache-2.0
   url: https://e2b.dev
   repo_url: https://github.com/e2b-dev/E2B
-  description: Cloud sandbox platform for AI agents using Firecracker microVMs via API/SDK.
+  description: Cloud sandbox platform for AI agents using Firecracker microVMs via API/SDK, with an egress firewall that injects secrets outside the sandbox and memory-inclusive snapshots and forks.
   isolation_type: [microvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
     - Firecracker microVM isolation
     - ~150ms startup
     - Filesystem isolation
-    - Network control
-    - Python/JS/TS SDKs
+    - Egress allowlists by IP, CIDR or wildcard domain, enforced at E2B's firewall outside the sandbox
+    - Secrets referenced in sandbox config are injected by the egress proxy into matching outbound HTTPS requests; the sandbox holds only a reference
+    - Snapshots capture a running sandbox's filesystem and memory; new sandboxes start or fork from them
+    - Python/JS/TS SDKs, plus Desktop and Code Interpreter SDKs
     - Custom templates
   requirements:
-    - Cloud-hosted managed service
-    - Free tier available
+    - Hosted service with a free tier, or self-hosted from e2b-dev/runtime
   limitations:
     - 24-hour session limit
-    - Cloud-only
     - Ephemeral by default
     - No GPU support
+    - Domains are not supported in egress deny lists
   notes: >-
     One of the earliest and most widely adopted agent sandbox platforms.
-    Docker MCP Catalog partnership.
+    Docker MCP Catalog partnership. Secret injection at the egress proxy
+    puts E2B in the same credential-proxy group as Declaw and Deno Sandbox.
+    The runtime behind the hosted service is open source (e2b-dev/runtime)
+    and documented for self-hosting.
   isolation_tier: microvm
   adoption_effort: sign-up
   deployment_model: cloud
@@ -54,23 +66,29 @@
   license: Apache-2.0
   url: https://www.daytona.io
   repo_url: https://github.com/daytonaio/daytona
-  description: Docker/OCI container-based cloud sandboxes with native state management.
-  isolation_type: [container]
+  description: Cloud sandboxes that run as Linux containers by default or as Linux and Windows VMs, with a firewall that injects secrets at a proxy, per-sandbox egress allowlists, and snapshots that can fork running sandboxes.
+  isolation_type: [container, kvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
-    - Docker container isolation
-    - <60ms provisioning
-    - Configurable resources
-    - State management (stop/resume/archive)
-    - Python/JS/TS SDKs
+    - Linux containers by default (<90ms provisioning); Linux VM and Windows sandboxes also offered
+    - Secrets substituted at a proxy so the plaintext value is never present inside the sandbox
+    - Per-sandbox firewall restricting outbound traffic to listed CIDRs (networkAllowList) and domains (domainAllowList)
+    - Snapshots from running or stopped sandboxes; VM sandboxes capture filesystem and memory, containers filesystem only; fork (VM only)
+    - Stop, pause, resume and archive; configurable resources
+    - Python/JS/TS SDKs; organization audit log of API operations
   requirements:
     - Cloud-hosted managed service
     - Usage-based pricing
   limitations:
-    - Container-based (shared kernel, weaker isolation than microVMs)
-    - Newer platform
+    - Container sandboxes share the host kernel, although the docs also state that each sandbox gets a dedicated kernel without saying how
+    - Strict egress allowlist enforcement is documented for Tier 3 and 4 accounts; lower tiers are not described
+    - GitHub repository daytonaio/daytona archived (last push 2026-07-24); the service and docs remain live, and no successor repository is named
   notes: >-
     Pivoted from CDE space (Feb 2025). $31M Series A (Feb 2026).
-    State management (pause/resume) is a key differentiator vs. ephemeral-only platforms.
+    Hot snapshots of VM sandboxes (memory plus filesystem) and fork put it
+    alongside Morph Cloud and Freestyle; proxy-side secret substitution puts
+    it alongside E2B and Declaw. The open-source repository is archived, so
+    the platform should be treated as closed in practice.
   isolation_tier: container
   adoption_effort: sign-up
   deployment_model: cloud
@@ -82,25 +100,29 @@
   license: null
   url: https://modal.com/products/sandboxes
   repo_url: null
-  description: Serverless cloud platform with sandbox product and best-in-class GPU support.
-  isolation_type: [microvm]
+  description: Serverless cloud platform whose Sandboxes run under gVisor or a VM runtime, with GPU support, proxy-side secret injection, per-destination egress policies and memory snapshots.
+  isolation_type: [gvisor, microvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
-    - Sub-second starts
-    - GPU workloads
-    - Network tunnels
-    - Per-sandbox egress policies
-    - 50k+ concurrent sessions
+    - Sub-second starts; vendor states over one million concurrent Sandboxes tested
+    - GPU Sandboxes, including RDMA-enabled GPUs
+    - Two runtimes, gVisor and a VM runtime (runtime="vm") with its own Linux kernel
+    - Outbound policies allow or block per destination by domain and CIDR, changeable while the Sandbox runs
+    - A local proxy on the outbound path replaces secret placeholders outside the Sandbox, so the secret never appears in its environment
+    - Filesystem, directory and memory snapshots; a restored snapshot creates a new Sandbox that clones the original
+    - Network tunnels; Python, JavaScript and Go SDKs
   requirements:
     - Cloud-hosted
-    - Python SDK
     - Usage-based pricing
   limitations:
     - Closed source
     - Cloud-only
-    - Python-centric SDK
+    - Docs do not state which runtime is the default or where CIDR and domain rules are enforced
+    - Default concurrency limits are 250 (Starter) and 10,000 (Team)
   notes: >-
-    Only major sandbox platform with GPU support — unique differentiator for
-    ML/AI workloads that need compute.
+    GPU support is the main differentiator for ML/AI workloads that need compute; Beam is the other
+    GPU-capable sandbox in this list. Outbound policies with proxy-side secret replacement put it in the
+    credential-proxy group with E2B, Daytona and Vercel Sandbox.
   isolation_tier: microvm
   adoption_effort: sign-up
   deployment_model: cloud
@@ -114,6 +136,7 @@
   repo_url: null
   description: Enterprise-grade sandbox infrastructure (Devboxes) with SOC 2 compliance and 10k+ parallel instances.
   isolation_type: [microvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - Blueprints and Snapshots
     - Isolated cloud dev environments
@@ -141,6 +164,7 @@
   repo_url: null
   description: Production-grade sandbox infrastructure using Kata Containers and gVisor at 2M+ isolated workloads/month.
   isolation_type: [kata, gvisor]
+  security_properties: []
   capabilities:
     - MicroVM via Kata + gVisor
     - Unlimited session duration
@@ -170,6 +194,7 @@
   repo_url: null
   description: Persistent Firecracker microVMs for AI agent sessions with 100GB NVMe per sprite.
   isolation_type: [microvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - Firecracker microVM isolation
     - Persistent 100GB NVMe storage
@@ -199,6 +224,7 @@
   repo_url: null
   description: SDK for giving agents sandboxed MicroVM environments with parallel execution support.
   isolation_type: [microvm]
+  security_properties: []
   capabilities:
     - MicroVM isolation
     - Parallel agent execution
@@ -225,6 +251,7 @@
   repo_url: null
   description: Firecracker sandboxes with ~100ms cold starts and MCP Server integration for Claude Code/Cursor/Windsurf.
   isolation_type: [microvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - Firecracker isolation
     - ~100ms cold starts
@@ -249,24 +276,28 @@
   maintainer: Vercel
   open_source: false
   license: null
-  url: https://vercel.com
+  url: https://vercel.com/docs/sandbox
   repo_url: https://github.com/vercel/sandbox
-  description: Firecracker microVM sandboxes for untrusted code, powering v0's code generation runtime.
+  description: Firecracker microVM sandboxes for untrusted code, powering v0's code generation runtime, with a deny-by-default firewall that brokers credentials and filesystem snapshots that sandboxes can be forked from.
   isolation_type: [microvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
     - Firecracker microVMs
-    - Node.js + Python support
-    - Up to 45min execution
-    - Up to 8 vCPUs / 2GB per vCPU
+    - Any Linux image, including custom OCI images; the default image ships Node.js LTS and Python 3.14
+    - Firewall policies deny by default and allow listed domains or CIDR ranges
+    - Credentials brokering injects secrets into egressing traffic; they never enter the sandbox
+    - Snapshots of filesystem and installed packages (no memory state); any number of sandboxes created or forked from one snapshot
+    - Up to 8 vCPUs on Pro and 32 vCPUs / 64 GB on Enterprise; 2 GB memory per vCPU
   requirements:
     - Vercel account
     - Cloud-hosted
   limitations:
-    - Node.js and Python only
-    - 45-minute maximum execution
+    - Session limit 45 minutes on Hobby and 24 hours on Pro and Enterprise; the limit resets each time a sandbox stops and resumes
     - Tightly coupled to Vercel ecosystem
   notes: >-
-    Tightly integrated with Vercel deployment pipeline and v0.
+    Tightly integrated with Vercel deployment pipeline and v0. The firewall
+    can also forward requests to a user-run proxy (forwardURL) for logging
+    or transformation; Vercel keeps no decision log of its own.
   isolation_tier: microvm
   adoption_effort: sign-up
   deployment_model: cloud
@@ -280,6 +311,7 @@
   repo_url: https://github.com/superserve-ai/superserve
   description: Cloud sandbox platform using Firecracker microVMs with TypeScript and Python SDKs.
   isolation_type: [microvm]
+  security_properties: []
   capabilities:
     - Firecracker microVM isolation
     - TypeScript and Python SDKs
@@ -302,28 +334,58 @@
   maintainer: Cloudflare
   open_source: false
   license: null
-  url: https://developers.cloudflare.com/sandbox/
+  url: https://developers.cloudflare.com/dynamic-workers/
   repo_url: null
-  description: V8 isolate-based sandboxing at the edge, claiming 100x faster and more memory-efficient than containers.
+  description: Cloudflare Workers runtime loading untrusted JavaScript, Python or WebAssembly as Dynamic Workers kept apart from the calling Worker and from each other, with outbound access controlled by the caller.
   isolation_type: [v8-isolate]
+  security_properties: [credential-proxy, egress-allowlist]
   capabilities:
-    - V8 isolate isolation
+    - Untrusted code can be JavaScript, Python or WebAssembly
     - Millisecond startup
-    - MB-level memory per isolate
-    - globalOutbound for HTTP interception
-    - Credential injection without agent visibility
+    - globalOutbound null makes fetch() and connect() throw; a handler in the caller's Worker can intercept or block each outbound request
+    - A Dynamic Worker can receive a method that uses a credential held in the caller's Worker and returns only the result
+    - Tail Workers capture logs for each run
   requirements:
     - Cloudflare Workers paid plan
     - "$0.002/unique Worker/day (waived during beta)"
   limitations:
-    - JS/TS only (V8 runtime)
-    - Not for arbitrary Linux binaries
-    - Weaker isolation than microVMs
+    - Not for arbitrary Linux binaries (Cloudflare's Sandbox SDK on Containers covers that)
+    - By default a Dynamic Worker has the network access of the Worker that loads it
   notes: >-
-    Unique edge-first approach using V8 isolates instead of containers/VMs.
-    Credential injection without agent visibility is a strong security feature.
-    Open beta early 2026.
+    Edge-first approach in the Workers runtime instead of containers or VMs.
+    Cloudflare's sandbox docs (developers.cloudflare.com/sandbox/) present it as
+    one of two sandbox environments; the other, Containers, is listed separately
+    as Cloudflare Sandbox SDK. Open beta early 2026.
   isolation_tier: wasm
+  adoption_effort: sign-up
+  deployment_model: cloud
+
+- name: Cloudflare Sandbox SDK
+  category: cloud-managed
+  maintainer: Cloudflare
+  open_source: false
+  license: null
+  url: https://developers.cloudflare.com/sandbox/
+  repo_url: null
+  description: Cloudflare sandboxes on Containers, where each instance is a microVM with its own kernel and network, started from a Worker with internet off by default, outbound requests routed through the Worker's handler, and disk snapshots.
+  isolation_type: [microvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
+  capabilities:
+    - Each instance is a microVM with its own kernel and network, running a full Linux environment for any language
+    - Containers start with enableInternet false; only requests that an outbound handler in the Worker intercepts leave
+    - A container sends requests without the credential and the Worker's outbound handler adds it after the request leaves the sandbox
+    - Snapshots save the container's files; starting from a snapshot creates a new instance with them
+  requirements:
+    - Cloudflare Workers paid plan
+  limitations:
+    - Snapshots exclude memory, processes and separately mounted filesystems, expire 30 days after creation or last restore, and are in public beta
+    - Container scheduling uses the Durable Object scheduling policy, in public beta
+  notes: >-
+    The Containers half of Cloudflare's two sandbox environments; Dynamic Workers,
+    the other, is listed separately. Both keep credentials in the calling Worker
+    rather than the sandbox, the credential-proxy pattern built from Workers
+    primitives instead of a dedicated proxy.
+  isolation_tier: microvm
   adoption_effort: sign-up
   deployment_model: cloud
 
@@ -336,6 +398,7 @@
   repo_url: null
   description: Managed Tencent Cloud service running agent workloads in per-sandbox KVM microVMs with dedicated guest kernels, exposing E2B-compatible APIs across code-execution, browser, Android, Windows, and computer-use sandbox types.
   isolation_type: [microvm, kvm]
+  security_properties: []
   capabilities:
     - Per-sandbox microVM with a dedicated guest kernel (KVM hardware virtualization)
     - eBPF network segmentation
@@ -366,6 +429,7 @@
   repo_url: https://github.com/beam-cloud/beta9
   description: Serverless AI compute platform whose Sandbox API runs LLM-generated code in gVisor or runc containers with optional GPUs, Docker-in-Docker, snapshots and preview URLs; the open-source beta9 runtime is self-hostable.
   isolation_type: [gvisor, container]
+  security_properties: [egress-allowlist, fork-snapshot]
   capabilities:
     - beta9 pkg/runtime selects runc or runsc (gVisor) per config, with gVisor platform kvm, systrap or ptrace
     - '"Sandboxes cold boot in 1-3 seconds, even with dependencies included" (vendor docs); image caching for faster reboots'
@@ -403,6 +467,7 @@
   repo_url: null
   description: Managed microVM sandboxes for agents with a tmpfs/OverlayFS writable root over an EROFS base image, standby snapshots preserving memory state, persistent volumes and a shared Agent Drive filesystem.
   isolation_type: [microvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - '"MicroVM-based sandboxes" that "resume in ~25ms" with memory state intact (vendor)'
     - Automatic standby after roughly 15 s of inactivity; standby is billed for snapshot/volume storage only
@@ -438,6 +503,7 @@
   repo_url: null
   description: Persistent Ubuntu VMs for agents, each with SSH/SCP, Docker, a dedicated public IP and a streamed virtual desktop, forked at disk level from snapshots and driven by an HTTP API and Python/TypeScript SDKs.
   isolation_type: [kvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - Persistent Ubuntu VM with Docker, VS Code, Chrome, Ghostty, GitHub CLI, Rust, Node.js and Bun preinstalled
     - SSH and SCP access for humans and agents
@@ -473,6 +539,7 @@
   repo_url: https://github.com/declaw-ai
   description: Firecracker microVM sandboxes fronted by a host-side egress proxy in each sandbox's network namespace that enforces IP, SNI and TLS-inspection policy, injects vault-held credentials, redacts PII and writes audit logs.
   isolation_type: [microvm]
+  security_properties: [credential-proxy, egress-allowlist, audit-log, threat-detection]
   capabilities:
     - Firecracker microVMs with independent filesystem, process tree and network namespace; warm-pool restore in "tens of milliseconds" (vendor)
     - Security proxy runs host-side, outside the guest, as the only egress path, so the workload cannot bypass or tamper with it
@@ -510,6 +577,7 @@
   repo_url: https://github.com/freestyle-sh
   description: Full Linux VMs for agents with root and nested KVM, live-forked while running, hibernated with memory preserved and billed for storage only while paused, controlled through SDKs and a bash API.
   isolation_type: [kvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - Root access; docs list nested virtualization, FUSE, eBPF and full networking; homepage states "full KVM support" for VMs inside VMs and Docker
     - 'Vendor claims "65ms from API request to ready machine" (homepage) and "p99s under 400ms" (docs)'
@@ -545,6 +613,7 @@
   repo_url: https://github.com/instavm
   description: Hosted microVMs with a dedicated kernel, filesystem and network stack per sandbox, a proxy that injects secrets into outbound requests so keys never enter the VM, and deny-by-default egress with runtime audit logs.
   isolation_type: [microvm]
+  security_properties: [credential-proxy, egress-allowlist, audit-log]
   capabilities:
     - Each sandbox gets its own kernel, filesystem and network stack (vendor)
     - 'Vendor claims "P95 cold start" of 185 ms and a full Linux microVM booting "in under 200ms without pre-warming"'
@@ -580,6 +649,7 @@
   repo_url: https://github.com/islo-labs/skills
   description: Hosted computers for autonomous coding agents, each a dedicated microVM behind an egress gateway that injects credentials into outbound requests so secrets never enter sandbox memory, with orchestration for ticket-to-PR workflows.
   isolation_type: [microvm]
+  security_properties: [credential-proxy, egress-allowlist, audit-log]
   capabilities:
     - Dedicated microVM per computer (docs comparison table lists "Hardware-level – dedicated microVM" against "shared kernel" dev environments)
     - "Egress gateway credential injection: sandbox sends a placeholder (Bearer $GITHUB_TOKEN) and the gateway substitutes the real token at egress, with per-request audit"
@@ -616,6 +686,7 @@
   repo_url: https://github.com/leap0-dev
   description: Hosted Firecracker microVM sandboxes with a jailed VMM process, memory-plus-disk snapshots, per-sandbox egress firewall with host-side header injection, and an XFCE desktop for code execution, browser, and desktop automation.
   isolation_type: [microvm, kvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
     - Firecracker microVM per sandbox with a dedicated Linux 6.1 LTS guest kernel
     - "VMM process hardening (vendor statement): Firecracker launched via the Jailer with chroot, cgroup v2, seccomp filters, and unique UID/GID pairs"
@@ -654,6 +725,7 @@
   repo_url: https://github.com/morph-labs/morph-python-sdk
   description: Hosted VM instances whose "Infinibranch" snapshots capture memory and disk of a running machine, so one instance can be branched into many clones that resume from the same point for parallel agent runs.
   isolation_type: [kvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - Full VM instances started from immutable snapshots; snapshots capture memory and disk state including running processes
     - Branch a running instance into N clones (instance.branch(count=3)) via SDK or CLI
@@ -688,6 +760,7 @@
   repo_url: https://github.com/novitalabs/NovitaBox
   description: Hosted agent runtime that runs each session in a dedicated Firecracker microVM with its own kernel, offering code execution, browser use, desktop control with live VNC view, and pause/resume with memory preserved.
   isolation_type: [microvm, kvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - "Dedicated Firecracker microVM per session with its own kernel, isolated memory boundary, and ephemeral filesystem (vendor press release, 2026-04)"
     - Pause/resume preserving filesystem and memory state; vendor states resume takes about a second
@@ -724,6 +797,7 @@
   repo_url: https://github.com/a14a-org/omnirun-claude-managed-agents-worker
   description: Hosted ephemeral Firecracker microVMs on KVM with a dedicated guest kernel per sandbox, destroyed after each run, with a self-hostable worker that executes Claude Managed Agents tool calls inside them.
   isolation_type: [microvm, kvm]
+  security_properties: [egress-allowlist]
   capabilities:
     - "Isolation stack: userspace, dedicated guest kernel, Firecracker VMM, KVM, hardened host OS; each sandbox boots its own Linux kernel"
     - Sandboxes destroyed completely on termination; no state carried between executions by design
@@ -759,6 +833,7 @@
   repo_url: https://github.com/tensorlakeai/tensorlake
   description: Hosted Firecracker and Cloud Hypervisor microVM sandboxes for agent harnesses and tool calls, with memory snapshots, auto suspend/resume, hosted Git, cloud volumes, and a serverless orchestration runtime for agent CI.
   isolation_type: [microvm, kvm]
+  security_properties: [egress-allowlist, fork-snapshot]
   capabilities:
     - MicroVMs backed by Firecracker and Cloud Hypervisor; vendor states each tool call and harness runs in its own microVM with no shared kernel
     - Snapshots of memory and filesystem; clone running sandboxes across machines; auto suspend/resume (vendor states ~0.6s resume)
@@ -795,6 +870,7 @@
   repo_url: https://github.com/agentbay-ai/wuying-agentbay-sdk
   description: Managed Alibaba Cloud service running each agent session in a virtual machine with its own guest kernel, built on Wuying cloud desktop infrastructure, offering code, browser, Windows/Linux desktop, and Android mobile environments.
   isolation_type: [kvm]
+  security_properties: []
   capabilities:
     - Each sandbox runs in a VM with an independent guest OS kernel on enterprise hardware virtualization (security whitepaper)
     - Environment types Code Space, Browser Use, Computer Use (Windows or Linux desktop), and Mobile Use (Android)
@@ -834,6 +910,7 @@
     and secrets substituted at an outbound proxy only on requests to approved hosts.
   isolation_type:
     - microvm
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
     - Firecracker microVM per sandbox, "isolated at the hypervisor level" (security docs)
     - allowNet egress allowlist enforced at a proxy that all outbound connections route through
@@ -875,6 +952,7 @@
     role.
   isolation_type:
     - microvm
+  security_properties: []
   capabilities:
     - '"Each tool session runs in a dedicated microVM with isolated CPU, memory, and filesystem resources"; memory
       is sanitized when the session ends (session-characteristics docs)'
@@ -918,22 +996,35 @@
   license: null
   url: https://code.claude.com/docs/en/sandboxing
   repo_url: null
-  description: Native OS-level sandboxing using bubblewrap (Linux) and Seatbelt/sandbox-exec (macOS), reducing permission prompts by 84%.
+  description: Claude Code's built-in sandbox for Bash commands, using bubblewrap (Linux, WSL2) or Seatbelt (macOS) with a host-side proxy that enforces domain rules, prompts for new domains, and can substitute credentials on egress.
   isolation_type: [user-namespace, seatbelt]
+  security_properties: [credential-proxy, egress-allowlist, audit-log, human-approval, threat-detection, rollback]
   capabilities:
-    - Filesystem isolation (CWD read/write, block writes elsewhere)
-    - Network isolation (proxy-based domain allowlisting)
-    - OS-level enforcement
+    - Writes allowed to the working directory, a per-user temp directory and added directories; reads allowed across the machine except denied directories
+    - Proxy on the host, outside the sandbox, checks each connection's hostname against allowed and denied domains
+    - The first time a command needs a new network domain, Claude Code prompts the person for approval
+    - Sandboxed commands see a per-session placeholder (sentinel); the proxy substitutes the real value on requests to allowed hosts (requires the experimental network.tlsTerminate setting)
+    - OpenTelemetry events record tool results and tool decisions, including rejections
+    - In auto mode a separate classifier model reviews actions before they run and blocks those it judges risky
+    - Checkpoints restore file changes made by Claude's edit tools while keeping the conversation
   requirements:
     - Claude Code CLI
-    - macOS or Linux
+    - macOS, Linux or WSL2; on native Windows commands run unsandboxed
   limitations:
-    - dangerouslyDisableSandbox escape hatch can be triggered by agent itself
+    - Default read access covers the whole machine, including credential files, unless directories are denied
+    - The agent can retry a failed command with dangerouslyDisableSandbox; a person approves the unsandboxed run in the default modes, the classifier decides in auto mode, and bypassPermissions runs it without a prompt; allowUnsandboxedCommands false disables the escape hatch
+    - The built-in proxy does not inspect TLS unless termination is enabled, and the docs warn that domain fronting can reach hosts outside the allowlist
+    - Checkpoints do not track files changed only by Bash commands
     - macOS sandbox-exec deprecated by Apple
     - Shared kernel
   notes: >-
-    Demonstrated escape by Ona (March 2026) via dangerouslyDisableSandbox flag.
-    Uses bubblewrap on Linux, Seatbelt on macOS — different mechanisms per OS.
+    Demonstrated escape by Ona (March 2026) via dangerouslyDisableSandbox flag;
+    the escape hatch now goes through the permission mode, so a person or the
+    auto-mode classifier sees the unsandboxed retry unless permissions are
+    bypassed. Uses bubblewrap on Linux, Seatbelt on macOS — different mechanisms
+    per OS. The proxy, credential substitution and violation handling come from
+    Anthropic sandbox-runtime (srt). Anthropic's engineering post reported an 84%
+    drop in permission prompts after sandboxing (vendor figure).
   isolation_tier: process
   adoption_effort: zero-config
   deployment_model: built-in
@@ -943,26 +1034,37 @@
   maintainer: OpenAI
   open_source: false
   license: null
-  url: https://developers.openai.com/codex/concepts/sandboxing
+  url: https://learn.chatgpt.com/docs/sandboxing
   repo_url: null
-  description: "Two modes: cloud (isolated containers, internet disabled during agent phase) and local CLI (Landlock + seccomp on Linux)."
-  isolation_type: [container, landlock, seccomp]
+  description: "Codex's sandboxing in two surfaces: local CLI commands under Seatbelt (macOS), bwrap plus seccomp (Linux, WSL2) or MXC (Windows) behind an allowlist-first network proxy, and cloud tasks in VMs whose proxy substitutes secrets for placeholders."
+  isolation_type: [seatbelt, user-namespace, seccomp, kvm]
+  security_properties: [credential-proxy, egress-allowlist, audit-log, human-approval, threat-detection, rollback, fork-snapshot]
   capabilities:
-    - "Cloud: isolated containers, two-phase runtime (setup with network, then offline agent)"
-    - "Cloud: per-project network lists, secrets removed before agent"
-    - "Local: Landlock + seccomp, workspace-only writes"
+    - "Local: macOS Seatbelt via sandbox-exec, Linux bwrap plus seccomp by default, Windows MXC with elevated and unelevated legacy fallbacks; modes read-only, workspace-write and danger-full-access"
+    - "Local: network proxy filters scripts, programs and child processes inside the command sandbox; domain rules are allowlist-first"
+    - "Local: Codex asks for approval to edit files outside the workspace or to run commands that need network access, and pauses until answered"
+    - "Local: opt-in OpenTelemetry events include codex.tool_decision (approved or denied, with source)"
+    - "Monitoring runs asynchronously and can pause a task if it detects potentially unsafe model behavior"
+    - "Cloud: internet access can be enabled with a domain allowlist and allowed HTTP methods"
+    - "Cloud: network secrets reach programs as placeholders; the proxy substitutes the real value for allowed destinations"
+    - "Cloud: publishing an environment captures the prepared filesystem for new tasks; a task's saved VM state is recoverable for up to seven days"
+    - "Cloud: changes and test results are reviewed before committing or opening a pull request"
   requirements:
-    - "Cloud: OpenAI account + GitHub"
-    - "Local: Linux kernel 5.13+"
+    - "Cloud: ChatGPT plan + GitHub"
+    - "Local: Codex CLI (open source, openai/codex, Apache-2.0) on macOS, Linux, WSL2 or Windows"
   limitations:
     - Cloud requires GitHub integration
-    - Local is Linux-only
-    - Network disabled by default in agent phase
+    - "The legacy cloud product ran setup with network and the agent offline with secrets removed; current cloud tasks can have internet and proxy-substituted secrets"
+    - "Local telemetry is off by default and documented as monitoring, not as an audit log"
+    - Linux seccomp filter is static; no per-syscall observation is documented
   notes: >-
-    Only major agent with sandboxing enabled by default. Two-phase model
-    (online setup, offline agent) is a unique security architecture — the agent
-    never has network access during execution.
-  isolation_tier: container
+    Sandboxing is on by default in both surfaces. The older two-phase model
+    (online setup, offline agent) has given way to cloud VMs with an
+    allowlisted, secret-substituting proxy, the same credential-proxy pattern
+    as Claude Code's sandbox and the hosted platforms. Docs moved from
+    developers.openai.com to learn.chatgpt.com (308 redirect, 2026-12). The
+    isolation tier reflects the local CLI; cloud tasks run in VMs.
+  isolation_tier: process
   adoption_effort: zero-config
   deployment_model: built-in
 
@@ -975,6 +1077,7 @@
   repo_url: https://github.com/carderne/pi-sandbox
   description: Sandbox extension for the pi coding agent that wraps bash subprocesses with macOS sandbox-exec / Linux bubblewrap and intercepts read/write/edit tool calls with allow/deny lists and interactive permission prompts.
   isolation_type: [seatbelt, user-namespace]
+  security_properties: [human-approval]
   capabilities:
     - macOS Seatbelt (sandbox-exec) for bash subprocesses
     - Linux bubblewrap for bash subprocesses
@@ -1010,6 +1113,7 @@
   repo_url: https://github.com/radutopala/loop
   description: Multi-platform (desktop, Slack, Discord) Claude Code runner that traps syscalls inside Docker containers via seccomp RET_USER_NOTIF and routes each trap to a three-button chat approval card, with a body-filtering Docker API proxy as a second gate.
   isolation_type: [container, seccomp]
+  security_properties: [human-approval, syscall-observability]
   capabilities:
     - Hand-written seccomp BPF filter via RET_USER_NOTIF traps 12 syscalls (connect, execve, execveat, openat, openat2, renameat2, unlinkat, linkat, symlinkat, fchmodat, fchownat, mkdirat)
     - ERRNO-denies io_uring family (closes seccomp bypass)
@@ -1049,6 +1153,7 @@
   repo_url: https://github.com/onecli/onecli
   description: Per-employee agent platform that runs each agent in a Docker container on an internal network whose only route out is a Rust MITM gateway that injects credentials and enforces team policy.
   isolation_type: [container]
+  security_properties: [credential-proxy, egress-allowlist, human-approval]
   capabilities:
     - Runner starts, parks, and reaps agent containers on an internal Docker network (no route out) pinned with no-new-privileges, CapDrop ALL, and the default seccomp profile
     - Rust gateway intercepts outbound HTTP and HTTPS (MITM) and injects credentials matched by host and path pattern; agents hold only Proxy-Authorization access tokens
@@ -1076,6 +1181,37 @@
   adoption_effort: install
   deployment_model: self-hosted
 
+- name: opencode-sandbox
+  category: agent-integrated
+  maintainer: Hamza-Abili
+  open_source: true
+  license: MIT
+  url: https://www.npmjs.com/package/@hamzaabili/opencode-sandbox
+  repo_url: https://github.com/Hamza-Abili/opencode-sandbox
+  description: OpenCode plugin that runs the agent's shell commands under bubblewrap on Linux or Seatbelt on macOS with a read-only system, writable workspace, synthetic home and no network by default, configured from a trusted policy file a repository can only tighten.
+  isolation_type: [user-namespace, seatbelt]
+  security_properties: []
+  capabilities:
+    - V2 replaces only the shell executable with a generated wrapper; V1 hooks the bash tool
+    - Fail-closed in enforce mode; commands are refused if the sandbox cannot be created
+    - Ambient secrets cleared and $HOME synthetic; .opencode, opencode.json, .git/hooks, .git/config and .envrc read-only inside the sandbox
+    - Policy from a trusted file outside the workspace; a repository's opencode.json can only tighten it
+    - V2 in-process tool guard applies the workspace policy to OpenCode's file tools and webfetch, with a hostname allowlist for webfetch
+  requirements:
+    - OpenCode V1 or V2; bubblewrap on Linux, built-in sandbox-exec on macOS
+  limitations:
+    - Repository created 2026-11-06; one human committer and 9 GitHub stars at inclusion
+    - Shell network is deny or allow only, with no domain allowlist and no proxy
+    - unsandboxedCommands prefix patterns run every matching command with host access
+    - The tool guard is an in-process policy layer, not a second OS sandbox
+  notes: >-
+    The OpenCode counterpart to pi-sandbox and to Claude Code's built-in sandbox. Unlike
+    isanchez31/opencode-sandbox-plugin (excluded as an srt wrapper) it calls bubblewrap and Seatbelt directly.
+    The tighten-only repository policy matches cplt's governance model. 9 GitHub stars at inclusion (2026-12).
+  isolation_tier: process
+  adoption_effort: install
+  deployment_model: built-in
+
 # =============================================================================
 # Standalone / Local Tools
 # =============================================================================
@@ -1087,12 +1223,17 @@
   license: null
   url: https://docs.docker.com/ai/sandboxes/
   repo_url: null
-  description: MicroVM sandboxes for AI coding agents, each with its own Docker daemon, filesystem, and network.
+  description: MicroVM sandboxes for AI coding agents, each with its own Docker daemon, filesystem, and network, behind a host-side proxy that injects credentials and enforces a deny-by-default egress policy.
   isolation_type: [microvm]
+  security_properties: [credential-proxy, egress-allowlist, audit-log, fork-snapshot]
   capabilities:
     - MicroVM isolation (not regular containers)
-    - Dedicated Docker daemon per sandbox
-    - Filesystem and network isolation
+    - Dedicated Docker daemon per sandbox, with no path to the host daemon
+    - Host-side proxy injects authentication headers into outbound HTTP requests; raw credentials never enter the VM
+    - Deny-by-default network policy with allowed domains (wildcards supported), enforced outside the sandbox
+    - Repository mounted read-only; the agent works on a private clone
+    - sbx template save captures a sandbox as a reusable template for new sandboxes
+    - Local and cloud sandboxes; sbx move transfers a sandbox between them
     - Supports Claude Code, Codex, Copilot, Gemini, Kiro
   requirements:
     - Docker Engine 29.1.5+ (Docker Desktop 4.58+)
@@ -1100,9 +1241,13 @@
   limitations:
     - Experimental
     - MicroVM overhead
+    - Audit logs of policy decisions come with Docker's organization governance, a separate paid subscription
+    - Docs do not say whether template snapshots include memory or only disk
   notes: >-
     Very new (March 2026). Multi-agent support is notable — works with most
-    major coding agents out of the box.
+    major coding agents out of the box. The credential-injecting proxy and
+    deny-by-default egress put it alongside cleanroom and matchlock as a
+    microVM tool that keeps keys out of the guest.
   isolation_tier: microvm
   adoption_effort: install
   deployment_model: local
@@ -1116,6 +1261,7 @@
   repo_url: https://github.com/nolabs-ai/nono
   description: Kernel-enforced agent sandbox with credential proxy, atomic rollback, Sigstore attestation, and cryptographic audit chain.
   isolation_type: [landlock, seatbelt]
+  security_properties: [credential-proxy, egress-allowlist, audit-log, rollback]
   capabilities:
     - Kernel-level enforcement (Landlock on Linux, Seatbelt on macOS)
     - Credential injection via proxy (keys never enter the sandbox)
@@ -1144,22 +1290,28 @@
   license: Apache-2.0
   url: https://github.com/anthropics/sandbox-runtime
   repo_url: https://github.com/anthropics/sandbox-runtime
-  description: Lightweight sandboxing for arbitrary processes using bubblewrap (Linux) and Seatbelt (macOS), no container required.
+  description: Lightweight sandboxing for arbitrary processes using bubblewrap (Linux), Seatbelt (macOS) or a dedicated account with a WFP egress fence (Windows, alpha), with HTTP and SOCKS5 proxies enforcing domain rules and optional credential masking.
   isolation_type: [user-namespace, seatbelt]
+  security_properties: [credential-proxy, egress-allowlist, human-approval, syscall-observability]
   capabilities:
-    - Filesystem isolation (directory-level)
-    - Network isolation (proxy-based domain filtering with interactive approval)
+    - Filesystem rules take globs and single files for read and write allow and deny (e.g. denyRead **/.env)
+    - HTTP/HTTPS (HTTP proxy) and other TCP (SOCKS5 proxy) traffic mediated against domain allowlists and denylists
+    - Credential masking (mode mask) puts a sentinel in the sandbox and the proxy substitutes the real value on egress to the hosts listed in injectHosts (requires network.tlsTerminate)
+    - Library API takes an ask callback consulted for destinations no rule decides, so an embedding application can hold the request for a person
+    - macOS violation monitoring taps the system sandbox violation log for real-time alerts
     - Works for any process, agent, or MCP server
   requirements:
-    - macOS or Linux
+    - macOS, Linux, or Windows (alpha)
     - No root required on Linux
   limitations:
-    - Experimental/research preview
-    - Not production-hardened
+    - Beta research preview
+    - The srt CLI passes no ask callback, so undecided destinations are denied rather than prompted
+    - Linux has no built-in violation reporting (README suggests strace); file masking is Linux-only
     - macOS sandbox-exec deprecation risk
   notes: >-
-    Designed to sandbox any process, not just Claude Code. Interactive network
-    approval mode is useful for discovering what network access a tool actually needs.
+    Designed to sandbox any process, not just Claude Code, which embeds it and
+    supplies the approval prompt. The violation store keeps an in-memory tail of
+    the last 100 events rather than a persistent log. 7,405 GitHub stars (2026-12).
   isolation_tier: process
   adoption_effort: install
   deployment_model: local
@@ -1173,6 +1325,7 @@
   repo_url: https://github.com/NVIDIA/OpenShell
   description: Secure runtime for autonomous AI agents with kernel-level Landlock + seccomp enforcement and declarative YAML/OPA policies.
   isolation_type: [landlock, seccomp]
+  security_properties: []
   capabilities:
     - Landlock + seccomp kernel enforcement
     - Declarative YAML policies
@@ -1195,8 +1348,9 @@
     Deep Agents inside OpenShell sandboxes; lensapp/openshell-k8s-operator
     exposes OpenShell sandboxes as Kubernetes CRDs over the kubernetes-sigs
     Agent Sandbox controller; openshift-online/hypershell manages OpenShell
-    gateway fleets across clouds. None adds isolation of its own, so they are
-    noted here rather than listed.
+    gateway fleets across clouds; OpenRod/OpenRod is a local web console for
+    creating sandboxes and editing OpenShell egress policy. None adds isolation
+    of its own, so they are noted here rather than listed.
   isolation_tier: process
   adoption_effort: install
   deployment_model: local
@@ -1210,6 +1364,7 @@
   repo_url: https://github.com/eugene1g/agent-safehouse
   description: macOS sandbox-exec profile system with deny-first policy, composable profiles, and pre-built agent configurations.
   isolation_type: [seatbelt]
+  security_properties: []
   capabilities:
     - macOS Seatbelt profile generation
     - Deny-first policy
@@ -1240,6 +1395,7 @@
   repo_url: null
   description: OS-level sandbox wrapper for any AI coding harness with filesystem and network restrictions.
   isolation_type: [process]
+  security_properties: []
   capabilities:
     - OS-level sandboxing
     - Works with any AI coding tool
@@ -1257,26 +1413,31 @@
 
 - name: microsandbox
   category: standalone
-  maintainer: zerocore-ai
+  maintainer: superradcompany (formerly zerocore-ai)
   open_source: true
   license: null
   url: https://github.com/superradcompany/microsandbox
   repo_url: https://github.com/superradcompany/microsandbox
-  description: Local-first programmable sandboxes using libkrun microVMs, designed for sensitive API keys with no external server.
+  description: Programmable libkrun microVM sandboxes for agents and untrusted code that run locally without a server, with placeholder secrets substituted on the host, host-side egress policy, and live snapshot and fork.
   isolation_type: [microvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
     - libkrun microVM isolation
-    - Local-first (no external server)
-    - Programmable SDK
+    - Runs locally with no external server; a hosted microsandbox cloud is also offered
+    - Secrets as placeholders in the VM; the real value stays in host memory and is substituted on egress, and a request carrying the placeholder to another destination is blocked
+    - Host-side user-space network stack checks every packet against policy; Sandboxfile domain allowlists
+    - Snapshots of running sandbox state (msb snap create) restore into or fork new sandboxes
+    - Programmable SDK and MCP server
     - Agent Skills for Claude Code, Cursor, Codex, Gemini, Copilot
   requirements:
-    - Linux (KVM) or macOS
+    - Linux (KVM), macOS, or Windows
   limitations:
-    - Self-hosted only
     - Smaller community
   notes: >-
-    Local-first is the key differentiator — no credentials leave your machine.
-    Good for privacy-conscious users handling sensitive API keys.
+    Local-first: the default deployment needs no external server, and
+    credentials stay in host memory behind placeholders, the same design as
+    shuru and matchlock. The README scopes it broadly (agents, user code,
+    plugins, CI jobs, scrapers), not only key-handling workloads.
   isolation_tier: microvm
   adoption_effort: install
   deployment_model: local
@@ -1290,6 +1451,7 @@
   repo_url: https://github.com/agent-infra/sandbox
   description: All-in-one sandbox combining Browser, Shell, File management, MCP, and VSCode Server in a single Docker container.
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - Browser automation
     - Shell access
@@ -1317,6 +1479,7 @@
   repo_url: https://github.com/vndee/llm-sandbox
   description: Lightweight Python library for executing LLM-generated code inside Docker, Podman, or Kubernetes containers with network isolation and resource limits.
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - Multi-backend (Docker, Podman, Kubernetes)
     - Network isolation
@@ -1348,6 +1511,7 @@
   repo_url: https://github.com/pydantic/monty
   description: Minimal, secure Python interpreter written in Rust providing language-runtime sandboxing for AI-generated code with no host access except via explicit caller-provided functions.
   isolation_type: [process]
+  security_properties: [fork-snapshot]
   capabilities:
     - Custom Python interpreter in Rust
     - No filesystem, env, or network access by default
@@ -1379,6 +1543,7 @@
   repo_url: https://github.com/nano-step/ai-sandbox-wrapper
   description: npm CLI that wraps Docker for coding agents (opencode, amp, droid) with workspace whitelisting, capability dropping, and Git fetch-only mode.
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - Docker container isolation
     - Workspace whitelisting (filesystem boundary)
@@ -1413,6 +1578,7 @@
   repo_url: https://github.com/JanPokorny/locki
   description: CLI that runs coding agents inside Incus containers in a shared Lima VM, with auto-managed git worktrees and a host-side SSH git proxy.
   isolation_type: [kvm, container]
+  security_properties: []
   capabilities:
     - VM isolation via Lima/QEMU
     - Container isolation via Incus
@@ -1448,6 +1614,7 @@
   repo_url: https://github.com/canyonroad/agentsh
   description: Policy-enforced execution gateway that intercepts file, network, process, and signal syscalls for agent commands with allow/deny/approve/redirect decisions and structured audit.
   isolation_type: [process, landlock, seatbelt]
+  security_properties: [audit-log, human-approval, syscall-observability]
   capabilities:
     - Syscall interception (file, network, process, signal)
     - Subprocess tree coverage
@@ -1480,6 +1647,7 @@
   repo_url: https://github.com/seznam/jailoc
   description: Per-workspace Docker Compose sandbox for OpenCode agents with iptables egress filtering, dropped capabilities, and a DinD sidecar to avoid host socket mounting.
   isolation_type: [container]
+  security_properties: [egress-allowlist]
   capabilities:
     - Per-workspace Docker Compose sandboxes
     - iptables egress filtering (blocks RFC 1918, link-local, CGNAT by default)
@@ -1510,6 +1678,7 @@
   repo_url: https://github.com/banksean/sand
   description: macOS CLI that spawns disposable Apple Containerization VMs with APFS copy-on-write workspace clones for running coding agents.
   isolation_type: [microvm]
+  security_properties: [egress-allowlist]
   capabilities:
     - Apple Containerization (Kata-based microVMs)
     - APFS clonefile copy-on-write workspace clones
@@ -1542,6 +1711,7 @@
   repo_url: https://github.com/sevorix/sevorix-lite
   description: Rust-native runtime containment engine combining eBPF syscall interception, mount namespace shell override, HTTP proxy, and a human-in-the-loop policy dashboard.
   isolation_type: [seccomp, user-namespace]
+  security_properties: [egress-allowlist, human-approval, syscall-observability]
   capabilities:
     - eBPF syscall interception (Linux)
     - Mount-namespace bind-mount of sevsh over /bin/bash
@@ -1576,6 +1746,7 @@
   repo_url: https://github.com/fencesandbox/fence
   description: Container-free CLI sandbox using OS-native primitives for network domain allowlisting, filesystem access control, and command deny-lists.
   isolation_type: [seatbelt, user-namespace]
+  security_properties: [egress-allowlist]
   capabilities:
     - macOS sandbox-exec (Seatbelt)
     - Linux bubblewrap + socat for network bridging
@@ -1613,6 +1784,7 @@
   repo_url: https://github.com/jskswamy/aide
   description: Unified agent launcher with capability-based permission model and OS-native sandbox enforcement on macOS.
   isolation_type: [seatbelt]
+  security_properties: []
   capabilities:
     - Capability-based permission model (19 built-in capabilities)
     - Composable grants with never-allow hard denials
@@ -1645,6 +1817,7 @@
   repo_url: https://github.com/markamo/envpod-ce
   description: Linux governance sandbox using OverlayFS COW, namespaces, cgroups v2, and seccomp-BPF with a diff/commit/rollback workflow for agent changes to host files.
   isolation_type: [user-namespace, seccomp]
+  security_properties: [egress-allowlist, rollback]
   capabilities:
     - OverlayFS copy-on-write (agents work on real files, changes staged)
     - Linux namespaces (PID, net, mount, UTS, user)
@@ -1682,6 +1855,7 @@
   repo_url: https://github.com/stacklok/brood-box
   description: CLI that runs coding agents inside hardware-isolated microVMs with COW workspace snapshots and interactive per-file diff review before changes land.
   isolation_type: [kvm, microvm]
+  security_properties: [egress-allowlist, rollback]
   capabilities:
     - Hardware VM isolation (libkrun/KVM on Linux, Hypervisor.framework on macOS)
     - COW workspace snapshots
@@ -1713,6 +1887,7 @@
   repo_url: https://github.com/AkihiroSuda/alcless
   description: macOS sandbox using separate local user accounts for process/filesystem isolation with rsync workspace sync and user-confirmed sync-back.
   isolation_type: [process]
+  security_properties: [rollback]
   capabilities:
     - Separate macOS user account isolation
     - rsync-based workspace isolation
@@ -1743,6 +1918,7 @@
   repo_url: https://github.com/lukashornych/hole
   description: CLI that runs AI agents inside ephemeral Docker/Podman containers with proxy-based network domain whitelisting and configurable filesystem exclusions.
   isolation_type: [container]
+  security_properties: [egress-allowlist, audit-log]
   capabilities:
     - Docker and Podman container isolation
     - Proxy-based network domain whitelisting (three profiles)
@@ -1776,6 +1952,7 @@
   repo_url: https://github.com/BIGPPWONG/EdgeBox
   description: Local Electron/Docker desktop app that runs LLM agents in isolated Docker containers with both CLI and full GUI (VNC) desktop environments, exposed via MCP.
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - Docker container isolation per session
     - Full GUI desktop environment (VNC) for computer-use agents
@@ -1806,6 +1983,7 @@
   repo_url: https://github.com/mensfeld/code-on-incus
   description: Hardened Incus container sandbox with real-time nftables threat detection (reverse shells, C2, DNS tunneling, exfiltration) and automated container pause/kill response.
   isolation_type: [container, seccomp]
+  security_properties: [egress-allowlist, threat-detection]
   capabilities:
     - Incus unprivileged system containers (seccomp, AppArmor, UID remapping)
     - Firewalld network isolation (restricted/allowlist/open modes)
@@ -1840,6 +2018,7 @@
   repo_url: https://github.com/dredozubov/hazmat
   description: macOS triple-layer containment stacking a dedicated user account, per-session Seatbelt kernel sandbox, and pf firewall with DNS blocklists and Kopia snapshots.
   isolation_type: [seatbelt, process]
+  security_properties: [rollback]
   capabilities:
     - Dedicated macOS agent user (blocks ~/.ssh, ~/.aws, Keychain)
     - Per-session Seatbelt kernel sandbox (default-deny filesystem)
@@ -1875,6 +2054,7 @@
   repo_url: https://github.com/EXboys/skilllite
   description: Rust single-binary agent engine with a built-in OS-native sandbox using macOS Seatbelt and Linux bubblewrap/seccomp for skill execution isolation.
   isolation_type: [seatbelt, user-namespace, seccomp]
+  security_properties: []
   capabilities:
     - OS-native sandbox (Seatbelt on macOS, bubblewrap + seccomp on Linux)
     - Filesystem, network, and IPC lockdown
@@ -1906,6 +2086,7 @@
   repo_url: https://github.com/mattpocock/sandcastle
   description: TypeScript library for orchestrating coding agents inside Docker containers with git-aware branch strategies and automatic commit merging.
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - Docker container isolation (self-managed, not delegated)
     - Git-aware branch strategy orchestration
@@ -1936,6 +2117,7 @@
   repo_url: https://github.com/lunguini/gocker
   description: Docker-compatible CLI and API daemon for Apple Container on macOS 26+, where each container runs as a hardware-isolated Linux microVM.
   isolation_type: [microvm]
+  security_properties: []
   capabilities:
     - Apple Container (Virtualization.framework) microVMs
     - Docker-compatible CLI and REST API
@@ -1969,6 +2151,7 @@
   repo_url: https://github.com/buildkite/cleanroom
   description: Self-hosted microVM sandbox using Firecracker (Linux) or Apple Virtualization.framework (macOS) with deny-by-default network and host-side credential proxy.
   isolation_type: [microvm, kvm]
+  security_properties: [credential-proxy, egress-allowlist]
   capabilities:
     - Firecracker microVMs (Linux)
     - Apple Virtualization.framework (macOS)
@@ -1999,6 +2182,7 @@
   repo_url: https://github.com/earendil-works/gondolin
   description: TypeScript-controlled Linux microVM sandbox (QEMU/KVM or libkrun) with programmable network egress hooks and per-secret credential injection.
   isolation_type: [kvm, microvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
     - Hardware VM isolation (QEMU/KVM default, experimental libkrun)
     - TypeScript control plane (programmable sandbox API)
@@ -2033,6 +2217,7 @@
   repo_url: https://github.com/trycua/cua
   description: Open-source infrastructure for computer-use agents providing OS-level VM sandboxes (macOS, Windows, Linux, Android) via QEMU and Apple Virtualization.framework with a unified SDK for screen, mouse, and keyboard control.
   isolation_type: [microvm]
+  security_properties: []
   capabilities:
     - Multi-OS desktop sandboxes (macOS, Windows, Linux, Android)
     - Apple Virtualization.framework on Apple Silicon (Lume)
@@ -2067,6 +2252,7 @@
   repo_url: https://github.com/RisorseArtificiali/lince
   description: Multi-agent TUI dashboard (Zellij-based) that orchestrates parallel CLI coding agents inside a bundled bubblewrap-based agent-sandbox module, with experimental nono backend on macOS.
   isolation_type: [user-namespace]
+  security_properties: []
   capabilities:
     - Bubblewrap-based agent-sandbox module (usable independently)
     - Filesystem isolation and bind-mount control
@@ -2103,6 +2289,7 @@
   repo_url: https://github.com/deevus/pixels
   description: Disposable Incus container sandboxes for AI coding agents with ZFS-backed snapshot/clone fan-out, nftables egress allowlists, and a built-in MCP server exposing sandbox lifecycle as MCP tools.
   isolation_type: [container]
+  security_properties: [egress-allowlist, fork-snapshot]
   capabilities:
     - Incus (LXD-derived) system containers — kernel namespaces and cgroups
     - ZFS/btrfs-backed snapshots with checkpoint and clone-from-checkpoint workflow
@@ -2138,6 +2325,7 @@
   repo_url: https://github.com/katosh/agent_sandbox
   description: Kernel-enforced user-space sandbox for AI coding agents with multi-backend isolation (bubblewrap, firejail, Landlock LSM) and a Slurm "chaperon" proxy that propagates sandboxing onto HPC compute nodes.
   isolation_type: [user-namespace, landlock, seccomp]
+  security_properties: []
   capabilities:
     - Bubblewrap primary backend (user namespaces + bind mounts, no setuid required)
     - Firejail and Landlock LSM fallback backends
@@ -2177,6 +2365,7 @@
   repo_url: https://github.com/holtwick/bx-mac
   description: macOS CLI that launches GUI apps and agent CLIs under a generated Seatbelt profile denying access to everything in the home directory except the specified project directories.
   isolation_type: [seatbelt]
+  security_properties: []
   capabilities:
     - Kernel-enforced filesystem isolation via sandbox-exec with generated SBPL profiles
     - Sandboxes full GUI IDEs (VSCode, Cursor, Xcode, Zed), terminals, and arbitrary commands
@@ -2212,6 +2401,7 @@
   repo_url: https://github.com/AlexanderMattTurner/agent-glovebox
   description: Security wrapper that runs Claude Code sessions inside a Docker sbx microVM with an egress allowlist, a second-model monitor gating tool calls, per-repo credential scoping, and a tamper-evident audit log.
   isolation_type: [microvm]
+  security_properties: [credential-proxy, egress-allowlist, audit-log, human-approval, threat-detection, rollback]
   capabilities:
     - Hypervisor-isolated microVM via Docker's sbx runtime (Linux/KVM, Apple Silicon macOS, WSL2)
     - Project-directory-only bind mount; read-only system filesystems; unprivileged user; ephemeral per-session volumes
@@ -2246,6 +2436,7 @@
   repo_url: https://github.com/gotempsh/temps
   description: Self-hosted Rust PaaS whose sandbox subsystem exposes a Vercel-Sandbox-compatible API with hardened Docker containers by default and opt-in Firecracker microVMs.
   isolation_type: [container, microvm, kvm]
+  security_properties: []
   capabilities:
     - Vercel Sandbox SDK-compatible API with per-sandbox backend selection
     - Hardened Docker default (CapDrop=ALL, minimal capability adds)
@@ -2278,6 +2469,7 @@
   repo_url: https://github.com/navikt/cplt
   description: Single static Rust binary that runs AI coding agent CLIs under OS sandbox primitives — Seatbelt on macOS, Landlock plus seccomp-BPF on Linux — with default-deny credential paths, a domain-filtering egress proxy, and a version-controlled per-repo policy file.
   isolation_type: [seatbelt, landlock, seccomp, user-namespace]
+  security_properties: [egress-allowlist, audit-log]
   capabilities:
     - Kernel-enforced filesystem, network, and syscall restrictions with no Docker or VM
     - Runs Copilot CLI, OpenCode, Gemini CLI, Antigravity, Pi, Claude Code, or a plain shell
@@ -2312,6 +2504,7 @@
   repo_url: https://github.com/artalis-io/hull
   description: Single-binary application runtime executing Lua, QuickJS, and WASM code under manifest-declared capability allowlists enforced by a userspace capability layer plus kernel sandboxes (seccomp-bpf and Landlock, Seatbelt, or pledge/unveil).
   isolation_type: [seccomp, landlock, seatbelt, wasm]
+  security_properties: [egress-allowlist, audit-log]
   capabilities:
     - Kernel enforcement per platform — seccomp-bpf + Landlock on Linux (violation SIGKILL), deny-default Seatbelt SBPL on macOS, pledge/unveil on OpenBSD and Cosmopolitan APE builds
     - Manifest-declared allowlists for filesystem paths, outbound hosts, env vars, and DB access
@@ -2346,6 +2539,7 @@
   repo_url: https://github.com/ewhauser/gbash
   description: Pure-Go in-process bash interpreter that executes agent shell scripts against a virtual filesystem and ~90 built-in command implementations, with no fork/exec path to host binaries.
   isolation_type: [process]
+  security_properties: [egress-allowlist]
   capabilities:
     - Registry-backed command resolution — unknown commands exit 127 and never reach host binaries
     - Virtual in-memory filesystem; host mounts opt-in and read-only under a copy-on-write overlay
@@ -2378,6 +2572,7 @@
   repo_url: https://github.com/cofy-x/axern
   description: Self-hostable sandbox platform running untrusted agent code under gVisor and trusted long-lived services under runc, behind one PostgreSQL-backed control plane with Go/Python/TypeScript SDKs.
   isolation_type: [gvisor, container]
+  security_properties: []
   capabilities:
     - gVisor (runsc) user-space kernel as the untrusted-code boundary
     - Dual runtime — runc containers for trusted durable services under the same lifecycle APIs
@@ -2411,6 +2606,7 @@
   repo_url: https://github.com/smol-machines/smolvm
   description: libkrun microVM CLI that packs a stopped Linux VM into a portable .smolmachine file and forks running machines copy-on-write, isolating agent workloads on macOS, Linux, and Windows hosts.
   isolation_type: [microvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
     - libkrun VMM on Hypervisor.framework (macOS), KVM (Linux), and Windows Hypervisor Platform (Windows)
     - Portable .smolmachine artifact packs a stopped VM's state and pushes to any OCI registry
@@ -2446,6 +2642,7 @@
   repo_url: https://github.com/CelestoAI/SmolVM
   description: Python SDK and CLI launching agent sandboxes as microVMs through pluggable VMM backends (Firecracker on Linux, QEMU on macOS, libkrun in source), including Windows 11 guests and a browser sandbox with live view.
   isolation_type: [microvm, kvm]
+  security_properties: [egress-allowlist, fork-snapshot]
   capabilities:
     - Unified API over Firecracker (Linux/KVM) and QEMU (macOS); libkrun backend present under src/smolvm/runtime/
     - Windows 11 guests on Linux/KVM hosts with PowerShell execution, file upload, and parallel sandboxes
@@ -2482,6 +2679,7 @@
   repo_url: https://github.com/boxlite-ai/boxlite
   description: Embeddable, daemonless microVM runtime that boots any OCI image under KVM or Hypervisor.framework, wraps the VMM process in seccomp or sandbox-exec, and keeps per-box state across agent turns.
   isolation_type: [microvm, kvm, seccomp]
+  security_properties: [credential-proxy, egress-allowlist]
   capabilities:
     - Runs unmodified Docker/OCI images (e.g. python:slim, node:alpine) as hardware-isolated microVMs
     - Embeds as a library with no root and no background service; optional server mode with REST API
@@ -2515,6 +2713,7 @@
   repo_url: https://github.com/superhq-ai/shuru
   description: Apple Virtualization.framework microVM launcher whose rootfs resets on every run, forwarding ports over vsock without a guest network device and substituting API keys through a host-side credential proxy.
   isolation_type: [microvm]
+  security_properties: [credential-proxy, fork-snapshot]
   capabilities:
     - Linux guest on Apple Virtualization.framework (macOS); experimental KVM backend for Linux ARM64
     - Ephemeral rootfs reset per run
@@ -2547,6 +2746,7 @@
   repo_url: https://github.com/lynaghk/vibe
   description: Roughly 2000-line Rust CLI booting a Debian VM on macOS through Virtualization.framework, mounting the project directory and agent config dirs so coding agents can run with --yolo inside the guest.
   isolation_type: [microvm]
+  security_properties: []
   capabilities:
     - Apple Virtualization.framework Linux guest; ~10 s boot on an M1 MacBook Air per the author
     - Bundled user-mode networking helper (vibe-usernet, Go); no root or kernel extension
@@ -2579,6 +2779,7 @@
   repo_url: https://github.com/jingkaihe/matchlock
   description: CLI and Go/Python/TypeScript SDKs running agents in ephemeral microVMs (Firecracker on Linux, Virtualization.framework on macOS) with runtime-editable host allow-lists and a MITM proxy that injects secrets the VM never sees.
   isolation_type: [microvm, kvm]
+  security_properties: [credential-proxy, egress-allowlist]
   capabilities:
     - Firecracker/KVM backend on Linux; Virtualization.framework backend on Apple Silicon macOS
     - "Network allow-list via --allow-host, editable while the VM runs (`allow-list add/delete`)"
@@ -2611,6 +2812,7 @@
   repo_url: https://github.com/cirruslabs/chamber
   description: Prefix command that runs Claude Code or Codex inside an ephemeral Tart macOS virtual machine on Apple Virtualization.framework, mounting the current directory and destroying the VM on exit.
   isolation_type: [microvm]
+  security_properties: []
   capabilities:
     - macOS guest VM via Tart (Apple Virtualization.framework)
     - Current working directory mounted into the guest
@@ -2644,6 +2846,7 @@
   repo_url: https://github.com/Zouuup/landrun
   description: Go CLI that wraps a single Linux command in a Landlock ruleset with per-path read/write/exec rules and TCP bind/connect port restrictions, without root, containers, or seccomp.
   isolation_type: [landlock]
+  security_properties: [audit-log]
   capabilities:
     - Per-path filesystem rules (--ro, --rox, --rw, --rwx), accepting files or directories
     - TCP bind and connect restricted to listed ports (Landlock ABI v4, kernel 6.7+)
@@ -2680,6 +2883,7 @@
   repo_url: https://github.com/multikernel/sandlock
   description: Rust process sandbox for Linux combining Landlock, seccomp-BPF, and a seccomp user-notification supervisor to confine agent code with HTTP-level network ACLs and a copy-on-write working directory, without root or containers.
   isolation_type: [landlock, seccomp, process]
+  security_properties: [credential-proxy, egress-allowlist, syscall-observability, rollback]
   capabilities:
     - Landlock filesystem, TCP port, and IPC scoping rules plus a seccomp-BPF deny filter applied before exec
     - Outbound network allowlist or denylist by host, IP, CIDR, port, and protocol (tcp, udp, icmp), enforced at connect/sendto via seccomp notification
@@ -2718,6 +2922,7 @@
   repo_url: https://github.com/akitaonrails/ai-jail
   description: Rust launcher that runs coding agents under bubblewrap plus Landlock, seccomp, and rlimits on Linux, or sandbox-exec on macOS, with an ephemeral tmpfs home and opt-in credential mounting.
   isolation_type: [user-namespace, landlock, seatbelt]
+  security_properties: []
   capabilities:
     - Fresh tmpfs $HOME per launch; agent credential state (~/.claude, ~/.claude.json) mounted only with --agent-state
     - Network, GPU, display, X11, host /dev/shm, Docker socket, SSH, and systemd user bus all default off with paired --x/--no-x flags
@@ -2755,6 +2960,7 @@
   repo_url: https://github.com/strongdm/leash
   description: Docker/Podman wrapper from StrongDM that runs a coding agent in a container while a sidecar container observes syscalls and enforces Cedar policies on file, exec, network, and MCP tool-call activity.
   isolation_type: [container]
+  security_properties: [egress-allowlist, audit-log, syscall-observability]
   capabilities:
     - Cedar policies (permit/forbid) transpiled at load time into eBPF LSM rules and HTTP MITM proxy rules; forbid rules block, not just log
     - Policy actions cover FileOpen (ro/rw), ProcessExec by path, NetworkConnect by host or IP:port, HttpRewrite, and McpCall
@@ -2794,6 +3000,7 @@
   repo_url: https://github.com/archie-judd/agent-sandbox.nix
   description: Nix library and flake templates that wrap an agent binary in bubblewrap (Linux) or sandbox-exec (macOS) with declared paths, an ephemeral home, a domain- and method-filtering HTTP proxy, and read-only git hooks and config.
   isolation_type: [user-namespace, seatbelt]
+  security_properties: [egress-allowlist, audit-log]
   capabilities:
     - Declarative mkSandbox arguments for rwDirs/rwFiles/roDirs/roFiles, allowedPackages (PATH allowlist), and env passthrough
     - allowedDomains routes HTTP/HTTPS through a filtering proxy with per-domain HTTP method lists; DNS and WebSockets blocked when active
@@ -2831,6 +3038,7 @@
   repo_url: https://github.com/madarco/agentbox
   description: Node CLI that runs Claude Code, Codex, or OpenCode in parallel Docker containers with a FUSE overlay workspace, locally, over SSH, or on Hetzner, Daytona, Vercel, E2B, or DigitalOcean, keeping git credentials on the host.
   isolation_type: [container]
+  security_properties: [credential-proxy, human-approval, fork-snapshot]
   capabilities:
     - One command per box (agentbox claude) creating a Docker container with a FUSE overlay over the project workspace
     - Git credentials stay on the host; pushes go through a host relay with a permission prompt per push
@@ -2868,6 +3076,7 @@
   repo_url: https://github.com/89luca89/clampdown
   description: Launcher by the distrobox author that confines Claude Code, Codex, or OpenCode in a zero-capability Podman/Docker container with Landlock, seccomp, iptables egress rules, and OCI hooks that re-apply the same restrictions to nested tool containers.
   isolation_type: [container, landlock, seccomp]
+  security_properties: [credential-proxy, egress-allowlist, audit-log, threat-detection, syscall-observability]
   capabilities:
     - Agent container with cap-drop=ALL, read-only rootfs, no-new-privileges, and a seccomp profile blocking about 150 syscalls (io_uring, userfaultfd, BPF, namespace creation, mount)
     - Landlock ruleset applied by sandbox-seal before exec (workdir RW, system dirs RO); Landlock V3 (kernel 6.2+) is a hard requirement
@@ -2905,6 +3114,7 @@
   repo_url: https://github.com/schmitthub/clawker
   description: Go CLI that runs Claude Code or Codex in capability-less Docker containers behind a deny-by-default egress stack of Envoy, a custom CoreDNS, and eBPF cgroup redirection, with domain, path, and method rules enforced via TLS MITM.
   isolation_type: [container]
+  security_properties: [credential-proxy, egress-allowlist, audit-log]
   capabilities:
     - Agent containers run with no Linux capabilities; clawkerd as PID 1 drops to an unprivileged user
     - eBPF cgroup programs attached from outside the container redirect TCP to Envoy and DNS to CoreDNS; unlisted domains return NXDOMAIN
@@ -2943,6 +3153,7 @@
   repo_url: https://github.com/abir-taheer/mcp-runner
   description: NestJS service that deploys dockerized MCP servers into gVisor (runsc) containers with dropped capabilities, isolated networks, and unprivileged users, exposing each over Streamable HTTP/SSE including STDIO-only servers.
   isolation_type: [container, gvisor]
+  security_properties: []
   capabilities:
     - Every deployment container is created with Runtime runsc; setup.sh installs gVisor and registers it in the Docker daemon
     - Drops SYS_ADMIN, NET_ADMIN, SYS_PTRACE, SYS_MODULE; no-new-privileges and apparmor docker-default
@@ -2979,6 +3190,7 @@
   repo_url: https://github.com/shleder/vetto
   description: Daemon-less Rust single binary that wraps any agent CLI in Landlock, namespaces, and a hand-built seccomp-BPF filter on Linux, or a Seatbelt profile on macOS, with a host-side DNS broker for per-domain network allowlists.
   isolation_type: [landlock, seccomp, user-namespace, seatbelt]
+  security_properties: [egress-allowlist, rollback]
   capabilities:
     - Landlock rulesets built via raw syscalls with ABI 1-6 probing, including read-path denial and IPC scoping
     - Hand-built seccomp-BPF filter blocking non-Unix socket(), mount-family syscalls, and io_uring
@@ -3023,6 +3235,7 @@
     - user-namespace
     - seccomp
     - seatbelt
+  security_properties: [credential-proxy, egress-allowlist]
   capabilities:
     - Linux containment trampoline builds user, mount, PID, IPC and UTS namespaces, drops setup privileges and
       installs seccomp filters before the workload starts; startup aborts if any step fails
@@ -3065,6 +3278,7 @@
     with prebuilt Ubuntu and Alpine images, on macOS, Linux and Windows hosts without root or Docker.
   isolation_type:
     - kvm
+  security_properties: [fork-snapshot]
   capabilities:
     - Full QEMU guest per sandbox, accelerated by KVM (Linux), HVF (macOS) or WHPX (Windows), with TCG emulation as
       fallback
@@ -3091,6 +3305,208 @@
   adoption_effort: install
   deployment_model: local
 
+- name: agentcage
+  category: standalone
+  maintainer: agentcage (Luca Martinetti)
+  open_source: true
+  license: MIT
+  url: https://github.com/agentcage/agentcage
+  repo_url: https://github.com/agentcage/agentcage
+  description: Rust CLI that runs a coding agent in a rootless Podman container, an Apple container microVM or a
+    Lima VM whose only network route is a TLS-inspecting egress proxy that swaps placeholder secrets for real ones
+    and scans outbound traffic for exfiltration.
+  isolation_type:
+    - container
+    - user-namespace
+    - microvm
+  security_properties: [credential-proxy, egress-allowlist, audit-log, threat-detection]
+  capabilities:
+    - Each cage is a workload container plus an egress container on an internal-only network; iptables drops all
+      forwarding, IPv6 is disabled, and non-HTTP traffic is dropped unless cage.yaml permits it
+    - dnsmasq resolves non-allowlisted domains to a TEST-NET-2 sinkhole; the proxy enforces SNI and Host equality and
+      refuses runtime-granted hosts that resolve to private, loopback or link-local addresses
+    - Inspector chain on decrypted traffic checks domain, secret regexes, body size, Shannon entropy (opt-in) and
+      base64 or high-entropy payloads disguised as JSON or text; custom inspectors run as WebAssembly components
+    - Agent holds random placeholder tokens; real secrets, encrypted at rest with systemd-creds or the macOS Keychain,
+      are injected only into credential headers for allowlisted domains, and echoed secrets are redacted from responses
+    - Policy API inside the cage lets the agent request a new domain with a justification; an optional LLM Decider in
+      the egress container grants temporary access, and an optional LLM Traffic Watcher reviews audit logs and
+      revokes grants
+    - tmpfs masks hide .git/hooks and .claude/ in writable project mounts
+    - Decision log (audit.jsonl), full HTTP capture exportable as HAR 1.2, cage backup and restore
+    - Scaffolds for Claude Code, Codex, pi and OpenClaw
+  requirements:
+    - Linux with rootless Podman and systemd (quadlets); macOS 26+ on Apple silicon for the apple-container backend;
+      Lima for the VM backend on other macOS hosts
+    - Prebuilt binary via install script, or cargo install (which omits the embedded egress proxy binary)
+  limitations:
+    - Repository created 2026-02-17; commits come from two accounts, both named for Luca Martinetti, and dependabot
+    - When the LLM Decider is enabled, egress grants are decided by a model reading a justification written by the
+      sandboxed agent, with no human in the loop
+    - Apple-container backend always has a writable root filesystem and does not support named volumes
+    - TLS inspection requires the workload to trust a per-cage CA; passthrough domains are spliced uninspected
+  notes: >-
+    The placeholder-and-inject credential proxy is shared with a dozen container-tier entries (clampdown, clawker,
+    agentbox among them). agentcage adds content inspection of decrypted outbound traffic for exfiltration
+    (entropy, encoded blobs, secret patterns), which no other entry describes, plus a request path for the agent to
+    ask for new domains, adjudicated by an LLM rather than by the operator. The .git/hooks mask addresses the same
+    host-pivot route as code-on-incus, cplt and agent-sandbox.nix. Released as v0.55.0 on 2026-11-28; earlier releases were a
+    Python package. 29 GitHub stars at inclusion (2026-12).
+  isolation_tier: container
+  adoption_effort: install
+  deployment_model: local
+
+- name: Pullrun
+  category: standalone
+  maintainer: pullrun (Mohammed Boukaba)
+  open_source: true
+  license: Apache-2.0
+  url: https://pullrun.dev
+  repo_url: https://github.com/pullrun/pullrun
+  description: Single-node runtime that boots any OCI image from a content-addressed store as a Firecracker microVM,
+    an Apple Silicon VM or a runc container, with Firecracker memory snapshots that fork running sandboxes and a
+    native MCP server for coding agents.
+  isolation_type:
+    - microvm
+    - kvm
+    - container
+  security_properties: [egress-allowlist, audit-log, fork-snapshot]
+  capabilities:
+    - One content-addressed DAG image store (no overlayfs) serves containers and VMs from the same image; per-task
+      VMs get reflink clones on APFS, btrfs or XFS
+    - Firecracker MEMORY and ROOTFS snapshots, AES-256-GCM encrypted at rest and deduplicated into 64 KiB pages;
+      fork of a running VM on Firecracker 1.18 or later
+    - commit captures a sandbox filesystem as a new image for the next run
+    - Sandbox groups run many sandboxes with private overlays in one VM sharing a guest page cache (macOS only)
+    - MCP server with 15 runtime tools over stdio or SSE; Python and TypeScript SDKs
+    - Policy gates on pull and run (ed25519 image signatures, CycloneDX SBOM CVSS and license checks), seccomp
+      allowlist profile, read-only rootfs, no-new-privileges
+    - Fail-closed egress proxy with kernel-log flow audit for rootful containers and bridge-networked VMs
+    - Kubernetes CRI shim (beta) runs Pods on Firecracker via RuntimeClass; peer-to-peer image sync; air-gapped
+      save and load
+  requirements:
+    - macOS on Apple silicon; Linux x86_64 or arm64 with runc for containers and /dev/kvm for VMs; Windows via WSL2
+    - Install script, Homebrew tap, or APT package
+  limitations:
+    - Repository created 2026-06-11; a single committer (539 commits) at inclusion; contributions require a CLA
+    - "Own boundaries list: rootless egress is not enforced, guest HTTPS through the proxy stalls in VMs, snapshot
+      forks do not re-seed guest IP, MAC, entropy or clock, Apple VM snapshots are missing, and the control plane is
+      a single-node stub"
+    - "Vendor claims: ~150 ms single snapshot restore, 142-483 ms for nine concurrent forks, ~500 ms Firecracker
+      cold boot, measured by the maintainer (docs/SNAPSHOTS.md)"
+    - Group sandboxes share one guest kernel and are documented as suitable only for trusted same-tenant tasks
+    - Open source and commercial; the maintainer sells OEM runtime licenses to agent platforms
+  notes: >-
+    Nearest entries are the local microVM launchers microsandbox, SmolVM (Celesto), smolvm and boxlite. Pullrun
+    differs in booting one stored OCI image as a container, Firecracker microVM or Apple VM without a separate VM
+    image, and in forking a running VM from a memory snapshot, a primitive otherwise found in self-hosted platforms
+    (Sandstorm, cocoon sandbox, Arrakis) rather than single-machine tools. A technical report is archived on Zenodo
+    (doi:10.5281/zenodo.20679669). 138 GitHub stars at inclusion (2026-12).
+  isolation_tier: microvm
+  adoption_effort: install
+  deployment_model: local
+
+- name: tinysandbox
+  category: standalone
+  maintainer: danthegoodman1 (Dan Goodman)
+  open_source: true
+  license: MIT OR Apache-2.0
+  url: https://github.com/danthegoodman1/tinysandbox
+  repo_url: https://github.com/danthegoodman1/tinysandbox
+  description: Rust crate with Node.js bindings that runs a bash-compatible shell and GNU-faithful coreutils in-process against a virtual filesystem, with agent-written JavaScript and jq executed in Wasmtime under memory and CPU limits.
+  isolation_type: [process, wasm]
+  security_properties: [fork-snapshot]
+  capabilities:
+    - Shell and builtins interpreted in native Rust with no fork/exec and no host filesystem access; unsupported flags and constructs fail with explicit errors
+    - QuickJS JavaScript runtime and jq compiled to a capability-free Wasm guest in Wasmtime, with per-run memory cap (default 64 MB) and CPU deadline via epoch interruption
+    - No network unless the host supplies a fetch handler, which decides what each URL maps to; response bodies are size-capped
+    - Virtual filesystem backends (in-memory, local directory mount, S3, custom); .. traversal contained at the virtual root
+    - Copy-on-write in-memory filesystem snapshots for rollback and branching, with diffing (Rust API only)
+    - Custom commands and host globals registered from Rust or TypeScript
+  requirements:
+    - Rust (crates.io tinysandbox) or Node.js (@tinysandbox/tinysandbox)
+  limitations:
+    - Repository created 2026-07-04; one human committer (165 commits) and 21 GitHub stars at inclusion
+    - Its security model calls it one layer and advises running hostile multi-tenant workloads under OS-level isolation (non-root, seccomp and cgroups, or a microVM)
+    - Shell and coreutils run inside the host process; a bug in the interpreter is a bug in the host process
+    - Snapshot capture, restore and branch are not available from the Node binding
+  notes: >-
+    Same shape as gbash (an in-process bash interpreter over a virtual filesystem, no host binaries) and
+    vercel-labs/just-bash, which its README compares against. tinysandbox adds a Wasm-hosted JavaScript and jq
+    runtime with enforced memory and CPU limits, and copy-on-write filesystem snapshots for branching agent
+    runs. 21 GitHub stars at inclusion (2026-12).
+  isolation_tier: wasm
+  adoption_effort: install
+  deployment_model: local
+
+- name: mudroom
+  category: standalone
+  maintainer: Kernel-Hunter
+  open_source: true
+  license: MIT
+  url: https://kernel-hunter.github.io/mudroom/
+  repo_url: https://github.com/Kernel-Hunter/mudroom
+  description: Mac app and cross-platform CLI that runs a coding agent on a copy-on-write clone of the project inside a Linux micro-VM, behind an allowlist proxy, then applies the agent's changes only after a per-file and per-hunk review that can be undone.
+  isolation_type: [microvm, container]
+  security_properties: [egress-allowlist, audit-log, rollback]
+  capabilities:
+    - One Linux VM per session through Apple's container on Apple-silicon Macs; Docker or Podman elsewhere, with gVisor or Kata when installed
+    - Agent edits an APFS clone or btrfs/XFS reflink of the project, untracked and ignored files included; the real folder is never mounted
+    - Network locked by default (no DNS, no route out) except a host proxy allowing the agent's API hosts plus listed hosts; per-project settings stored outside the project
+    - Log of every connection with host, port, bytes, verdict and the program in the sandbox that opened it
+    - Pull-request-style review with a checkbox per file and per hunk; edits the user made meanwhile are flagged and never overwritten; any apply can be undone, even one killed halfway
+    - Snapshots every 5 minutes for a timeline of what changed after any point
+    - .env files, *.pem, SSH keys and .netrc left out of the agent's copy by default
+  requirements:
+    - macOS 26+ on Apple silicon for the app and the VM backend; CLI on Linux, Windows and Intel Macs with Docker or Podman
+  limitations:
+    - Early prototype by its own description; repository created 2026-10-05 with one committer (177 commits) and 22 GitHub stars at inclusion
+    - Agent sign-in credentials (Claude account token, ChatGPT or Google login, API keys) are passed into the VM
+    - On Docker and Podman backends the agent runs in a container, not a VM, unless gVisor or Kata is installed
+  notes: >-
+    Nearest entry is brood-box (microVM plus per-file diff review before changes land). mudroom reviews at
+    hunk granularity, undoes applies after the fact, protects concurrent user edits, and attributes each
+    network connection to the program that made it. Its README compares itself, as of 2026-09-30, with Docker
+    Sandboxes, ArcBox and Claude Code sandboxing on the question of when agent writes reach the real folder.
+    22 GitHub stars at inclusion (2026-12).
+  isolation_tier: microvm
+  adoption_effort: install
+  deployment_model: local
+
+- name: Warden
+  category: standalone
+  maintainer: Prof-bilal
+  open_source: true
+  license: MIT
+  url: https://warden.blog
+  repo_url: https://github.com/Prof-bilal/Warden
+  description: Deny-by-default sandbox CLI for MCP servers and coding agents using bubblewrap on Linux, Seatbelt on macOS and AppContainer with WFP on Windows, with a host egress proxy, live approval of blocked hosts, MCP tool pinning and a sanitized agent workspace.
+  isolation_type: [user-namespace, seatbelt, process]
+  security_properties: [egress-allowlist, human-approval, rollback]
+  capabilities:
+    - Linux backend runs bubblewrap with user, IPC, PID and network namespaces unshared; network reaches only a host-side proxy that allows declared hosts (internal/sandbox/linux/linux.go, docs/isolation-backend-contract.md)
+    - Refuses to run when the requested sandbox cannot be established
+    - Interactive approval mode prompts on blocked network requests and applies the decision live (Linux); blocked file access prompts to save the grant and restart
+    - warden trace observes an unsandboxed run and warden init generates a starter policy from it
+    - MCP features - filtered stdio bridge with exact tool, resource and prompt rules; authenticated HTTP MCP gateway; mcp pin hides a changed tool definition until its new hash is accepted
+    - warden agent gives a coding agent a sanitized project copy with selected env values and file fields replaced by placeholders, then shows a diff and requires approval before applying changes
+    - Install Guard reviews package metadata and installs npm or PyPI releases inside the sandbox; policy renders to Docker flags or Kubernetes manifests
+  requirements:
+    - npm install -g warden-sandbox-cli; bubblewrap on Linux; elevated privileges for WFP and ETW on Windows
+  limitations:
+    - Pre-1.0 beta (0.2.0-beta.12); repository created 2026-09-05 with one main committer (230 commits) and 8 GitHub stars at inclusion
+    - The egress proxy mediates HTTP and HTTPS only
+    - On macOS and Windows only network approval is live; filesystem stays hard-deny
+    - Tracing runs the program unsandboxed by design
+  notes: >-
+    Same Linux mechanism as Anthropic srt and fence (bubblewrap plus a host proxy for allowed hosts), read in
+    source before listing. Warden's distinguishing pieces are MCP-specific: tool-definition pinning against
+    changed (rug-pulled) tools, per-tool filtering in a bridge, and a gateway, plus native Windows enforcement
+    through AppContainer and WFP, which few entries in this list cover. 8 GitHub stars at inclusion (2026-12).
+  isolation_tier: process
+  adoption_effort: install
+  deployment_model: local
+
 - name: Nido
   category: standalone
   maintainer: Josepavese
@@ -3100,10 +3516,12 @@
   repo_url: https://github.com/Josepavese/nido
   description: Local VM manager for AI agents that boots QEMU/KVM virtual machines with linked clones, cloud images, and MCP/CLI control.
   isolation_type: [kvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - QEMU/KVM hardware-virtualized Linux guests
     - Built-in stdio MCP server exposing VM lifecycle tools, resources and event subscriptions
     - QCOW2 linked clones from one shared base image
+    - Disk snapshots with offline restore
     - Cloud-image catalog plus templates and blueprints
     - SSH access and port forwarding into each VM
     - CLI with JSON output and an interactive terminal dashboard
@@ -3138,21 +3556,29 @@
   license: Apache-2.0
   url: https://github.com/opensandbox-group/OpenSandbox
   repo_url: https://github.com/opensandbox-group/OpenSandbox
-  description: Universal sandbox for AI apps with multi-language SDKs, Docker + K8s runtimes, covering coding agents, GUI agents, evaluation, and RL training.
-  isolation_type: [container]
+  description: Self-hosted sandbox platform for AI apps on Docker, Kubernetes or Firecracker-backed Fast Sandbox nodes, with runc, gVisor or Kata runtimes, an egress sidecar that enforces allowlists and holds credentials, and snapshots.
+  isolation_type: [container, gvisor, kata, microvm]
+  security_properties: [credential-proxy, egress-allowlist, threat-detection, fork-snapshot]
   capabilities:
-    - Multi-language SDKs (Python/Java/JS/C#/Go planned)
-    - Unified API
-    - Dual runtime (Docker for dev, K8s for prod)
-    - Evaluation and RL training support
+    - SDKs for Python, Java/Kotlin, TypeScript/JavaScript, C#/.NET and Go over a unified API
+    - Backends Docker, Kubernetes, or Fast Sandbox (Firecracker microVMs with OverlayBD); runtimes runc, gVisor, Kata (QEMU, Firecracker, Cloud Hypervisor) and confidential PeerPods
+    - Egress sidecar sees every outbound packet and allows or denies by domain, wildcard, IP or CIDR
+    - Credential vault writes real credentials to the egress sidecar from the host SDK; the sandbox process receives fake or empty values
+    - Optional scan containment detects canary-CIDR hits and port or destination fan-out within a window and can quarantine the sandbox
+    - Pause and resume; new sandboxes created from rootfs snapshots
+    - Coding agents, code execution, browser, desktop and IDE environments, agent evaluation
   requirements:
     - Docker or Kubernetes
     - Self-hosted
   limitations:
-    - Very new (created December 2025)
+    - Created December 2025, a year of development at review; now an Agentic AI Foundation (AAIF) project
+    - Default runtime runc shares the host kernel; stronger isolation requires configuring gVisor, Kata or Fast Sandbox
   notes: >-
-    Broadest scope of any sandbox — covers evaluation and RL training
-    environments, not just agent sandboxing.
+    Broadest scope of any sandbox platform here: one API over container, gVisor,
+    Kata and Firecracker backends for agent execution and evaluation. The egress
+    sidecar combines three properties usually found in separate entries:
+    allowlisting, credential substitution, and network-behavior detection with
+    quarantine. Started at Alibaba; 18k GitHub stars (2026-12).
   isolation_tier: container
   adoption_effort: install
   deployment_model: self-hosted
@@ -3166,6 +3592,7 @@
   repo_url: https://github.com/FootprintAI/Containarium
   description: Self-hostable agent runtime that gives each agent a persistent, SSH-reachable LXC/Incus box with per-tenant network isolation and an in-box MCP server; Kubernetes and LXC backends with GPU passthrough.
   isolation_type: [container]
+  security_properties: [egress-allowlist]
   capabilities:
     - Persistent, SSH-reachable LXC/Incus box per agent
     - Per-tenant network isolation (agent holds an SSH key, not a kube-apiserver token)
@@ -3200,6 +3627,7 @@
   repo_url: https://github.com/jayminwest/warren
   description: Self-hostable control plane and UI for ephemeral coding agents; each run executes in a native bubblewrap sandbox, validates, pushes a branch, and spins down, with live event streaming, mid-run steering, and human sign-off / PR-merge-gated dispatch.
   isolation_type: [user-namespace]
+  security_properties: []
   capabilities:
     - Native bubblewrap-isolated workspace per run (host unreachable)
     - Control plane reaches the sandbox runtime over a unix socket with a bearer token
@@ -3235,6 +3663,7 @@
   repo_url: https://github.com/TencentCloud/CubeSandbox
   description: Self-hostable microVM sandbox service built on RustVMM and KVM, E2B-SDK-compatible, creating hardware-isolated sandboxes in under 60ms with copy-on-write snapshot, clone, and rollback.
   isolation_type: [microvm, kvm]
+  security_properties: [credential-proxy, fork-snapshot]
   capabilities:
     - RustVMM + KVM microVM per sandbox (hardware-level isolation)
     - "Sandbox creation <60ms with <5MB memory overhead (vendor benchmarks)"
@@ -3275,6 +3704,7 @@
     - gvisor
     - microvm
     - kvm
+  security_properties: [egress-allowlist, fork-snapshot]
   capabilities:
     - Backend chosen per node; gVisor runsc (default, no /dev/kvm needed) or Firecracker (KVM, or PVM on cloud VMs
       without nested virtualization)
@@ -3316,6 +3746,7 @@
   repo_url: https://github.com/kvcache-ai/AgentENV
   description: Distributed Firecracker microVM environment platform, built to serve agentic RL training for Kimi K3, with lazy overlaybd image loading, incremental snapshot/fork, and an E2B-compatible HTTP API.
   isolation_type: [microvm, kvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - Firecracker microVMs scheduled across machines; single-node install via script or Docker image
     - OCI images loaded on demand through overlaybd with local disk as a bounded cache
@@ -3351,6 +3782,7 @@
   repo_url: https://github.com/Katakate/k7
   description: Self-hosted K3s-based platform provisioning lightweight VM sandboxes through three switchable backends (Kata+Firecracker, Kata+QEMU, custom k7d VMM) with CLI, REST API, and Python SDK.
   isolation_type: [kata, microvm, kvm]
+  security_properties: [egress-allowlist, fork-snapshot]
   capabilities:
     - Backends selectable per sandbox with k7 create --backend kfd|kql|k7d; k7 install provisions K3s, Kata, Firecracker+jailer, QEMU, Longhorn, k7d
     - k7d backend forks a running sandbox's disk and memory copy-on-write (k7 fork) and pauses/resumes VMs in place
@@ -3387,6 +3819,7 @@
   repo_url: https://github.com/cocoonstack/sandbox
   description: Bare-metal microVM control plane (sandboxd) with an in-guest Rust daemon (silkd) reached over vsock, running Cloud Hypervisor guests from EROFS layers with warm pools, fork, and hibernate.
   isolation_type: [microvm, kvm]
+  security_properties: [audit-log, fork-snapshot]
   capabilities:
     - Per-node sandboxd with warm pools refilled from golden snapshot exports; memberlist mesh redirects claims to the owning node
     - silkd in-guest daemon over vsock 2048 provides exec, persistent shell sessions, streaming fs, tar push/pull, watch, pty, structured git, port relay, and an LSP broker
@@ -3395,6 +3828,9 @@
     - Guest boots from a PVH ELF kernel and static Rust initramfs mounting EROFS layers under overlayfs with ext4 COW
     - Go SDK, stdlib-only Python SDK, MCP stdio server, OpenAI Agents SDK provider, LangChain toolkit
     - Read-only or writable operator-catalog dataset volumes; signed preview URLs
+    - sandbox-operator (cocoonstack/sandbox-operator, AGPL-3.0) serves the kubernetes-sigs agent-sandbox Sandbox API
+      from sandboxd warm pools as an aggregated apiserver with pause, resume, fork and snapshot subresources, plus an
+      E2B-compatible REST surface, also available without Kubernetes over the sandboxd mesh
   requirements:
     - Linux bare-metal node with KVM running cocoon (cocoonstack/cocoon, MIT) and Cloud Hypervisor
     - Go toolchain (or prebuilt sandboxd) for the node; Docker to build boot and OS images
@@ -3403,6 +3839,7 @@
     - "Vendor claims: warm pool hit 0.2-0.7 ms, golden clone 26-39 ms, cold boot 215-400 ms, measured by the maintainers on a 16-core AMD bare-metal node; docs state nested-virt hosts are much slower"
     - Server stack (sandboxd, silkd, boot chain, OS images, MCP server) is AGPL-3.0; only the client SDKs are Apache-2.0
     - Node pool retuning is Go-SDK only; Python SDK covers the guest and data-plane surface
+    - "Vendor claim (sandbox-operator): one SandboxWarmPool patch brought 20 bare-metal nodes to 50,000 running microVMs in 10-15 s with ~2 etcd writes/s (docs/performance.md)"
   notes: >-
     The vsock-only default is the distinguishing security posture: a sandbox with no network device
     at all, with every byte relayed through sandboxd, whereas Arrakis, Sandstorm (formerly forkd) and k7 give each guest a
@@ -3423,6 +3860,7 @@
   repo_url: https://github.com/abshkbh/arrakis
   description: Self-hosted Cloud Hypervisor microVM sandbox server with overlayfs-protected rootfs, snapshot-and-restore for agent backtracking, and a VNC desktop with Chrome for computer use.
   isolation_type: [microvm, kvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - arrakis-restserver daemon with REST API to start, stop, snapshot, restore, destroy VMs; Go CLI client
     - Snapshot-and-restore preserves running processes and modified files for backtracking
@@ -3458,6 +3896,7 @@
   repo_url: https://github.com/BitMiracle-AI/Dormice
   description: Single-machine sandbox daemon running agent sandboxes as Docker containers under gVisor (runsc), with an idle-cooling lifecycle (active, frozen, stopped, S3-archived) and an E2B-compatible API.
   isolation_type: [container, gvisor]
+  security_properties: [fork-snapshot]
   capabilities:
     - acquireSandbox(userKey) is idempotent; the same key returns the same sandbox from any lifecycle state
     - Lifecycle active to frozen to stopped to archived, with any acquire bringing the sandbox back
@@ -3494,6 +3933,7 @@
   repo_url: https://github.com/judge0/judge0
   description: Self-hostable online code-execution system running each submission under ioi/isolate (namespaces plus cgroups) inside Docker worker containers, behind a queued REST API supporting 90+ languages.
   isolation_type: [container, user-namespace]
+  security_properties: []
   capabilities:
     - HTTP JSON API for submissions with configurable time, memory, and output limits; webhooks on completion
     - ioi/isolate sandbox per submission with limits set through judge0.conf
@@ -3518,6 +3958,90 @@
   adoption_effort: install
   deployment_model: self-hosted
 
+- name: Wardyn
+  category: self-hosted-platform
+  maintainer: cjohnstoniv
+  open_source: true
+  license: Apache-2.0
+  url: https://github.com/cjohnstoniv/wardyn
+  repo_url: https://github.com/cjohnstoniv/wardyn
+  description: Self-hosted control plane that places each run in a sandbox (hardened runc, gVisor, or Kata) chosen by
+    policy, with per-run identity, brokered credentials, and a single egress proxy that can hold unlisted hosts for
+    human approval.
+  isolation_type:
+    - container
+    - gvisor
+    - kata
+  security_properties: [credential-proxy, egress-allowlist, audit-log, human-approval]
+  capabilities:
+    - Policy sets a minimum confinement class (Fence = hardened runc, Wall = gVisor, Vault = Kata, experimental); a
+      host that cannot enforce it refuses to launch the run
+    - Each sandbox's only route out is its own wardyn-proxy; an off-allowlist host is denied, denied with a review
+      request, or held mid-flight for a person (approve once, for the run, until a time, or always)
+    - Record Mode runs a task with open egress and emits the minimal policy to replay it confined
+    - Model API keys and Claude sign-ins injected at the proxy behind placeholders; SSH keys, GitHub tokens and cloud
+      STS brokered (docs/CREDENTIALS.md lists which kinds still enter the sandbox)
+    - Append-only audit log (a Postgres trigger refuses UPDATE, DELETE and TRUNCATE), masked PTY recordings, live
+      attach from browser or SSH
+    - Runs on the server host or on registered runners, including developer laptops reporting to the control plane;
+      headless CI mode returns the run's exit code
+    - OIDC SSO with admin and member roles; cosign-signed images with SBOM and provenance
+  requirements:
+    - Docker Engine 28+ with Compose v2 (Postgres runs in the compose file); gVisor runsc for Wall; /dev/kvm and Kata
+      for Vault
+    - Kubernetes deployment via a signed OCI Helm chart (not yet at parity with Compose)
+  limitations:
+    - Pre-alpha; repository created 2026-07-08 with one human committer and 5 GitHub stars at inclusion
+    - '"Wardyn" is a working name pending trademark clearance; the name and module path may change before 1.0'
+    - The model-API channel is an exfiltration path the proxy records but does not block; TLS interception covers only
+      operator-listed hosts, so most non-LLM egress is opaque to inspection
+    - Fence (the runc class) shares the host kernel
+    - The README states most of the code is written by AI coding agents under a human maintainer
+  notes: >-
+    Wardyn treats the isolation backend as pluggable and puts the product in identity, credentials and audit around
+    it. The mid-flight approval hold on an unlisted host is otherwise described only by sevorix-lite, and Record
+    Mode resembles the learning mode of greywall, the fence fork noted in fence's entry. Credential brokering extends past HTTP headers to SSH keys and cloud STS,
+    which header-substituting proxies cannot carry. The threat model (threatmodel/THREAT-MODEL.md) publishes what it
+    does not defend against.
+  isolation_tier: container
+  adoption_effort: compose
+  deployment_model: self-hosted
+
+- name: hotcell
+  category: self-hosted-platform
+  maintainer: Directionally Local (sinameraji)
+  open_source: true
+  license: Apache-2.0
+  url: https://directionallylocal.com/hotcell/
+  repo_url: https://github.com/directionally-local/hotcell
+  description: Self-hosted daemon that runs a fleet of agent sandboxes (Docker containers, Firecracker or Apple VZ microVMs) on one machine behind a gateway that swaps per-sandbox tokens for real API keys and enforces spend caps.
+  isolation_type: [container, microvm]
+  security_properties: [credential-proxy, egress-allowlist, audit-log]
+  capabilities:
+    - Gateway swaps a per-sandbox token for the real key on any API whose credential travels in an HTTP header (LLM providers, GitHub, Stripe and others); keys stay on the host and tokens are revocable
+    - Per-token and per-sandbox spend caps checked before forwarding against the call's worst-case cost; model allowlists, rate limits and token TTLs
+    - "Default-deny egress on Linux (HOTCELL_EGRESS_ENFORCE): a host DOCKER-USER iptables rule lets a sandbox reach only the gateway and DNS; the gateway forwards non-LLM traffic to an allowlist of hosts by domain or SNI and logs every denial"
+    - microVMs without a NIC by default, with the vsock gateway as the only route out
+    - Admission control refuses to oversubscribe the host; live per-sandbox CPU, memory and cost in a TUI
+    - CLI, REST API, TypeScript and Python SDKs; repo-per-cell branches for parallel agents
+  requirements:
+    - Node.js (npm i -g hotcell) and a Docker runtime; Linux with KVM for Firecracker, macOS for Apple VZ
+    - CAP_NET_ADMIN for the daemon to install kernel-enforced egress rules
+  limitations:
+    - Repository created 2026-06-15; one maintainer (256 commits) and 19 GitHub stars at inclusion
+    - Egress enforcement is advisory on macOS Docker Desktop and on Firecracker guests given a NAT NIC (networked mode)
+    - Credentials that are not HTTP headers cannot be gateway-held (Postgres, Redis, AWS SigV4 signing, mTLS client certificates); the import step lists every value that will enter a sandbox
+    - Spend caps bound only what is in the request; content the provider fetches by reference (image URLs, stored prompts) can exceed the estimate
+  notes: >-
+    The placeholder-token gateway is the credential proxy many entries share; hotcell adds budget enforcement
+    on top of it, with a hard dollar ceiling per sandbox checked against each call's worst case before
+    forwarding, which no other entry describes. Its docs state which credential kinds it cannot protect and
+    which enforcement modes are only advisory. Inspired by the Cloudflare Sandbox SDK; part of the
+    Directionally Local stack. 19 GitHub stars at inclusion (2026-12).
+  isolation_tier: container
+  adoption_effort: install
+  deployment_model: self-hosted
+
 # =============================================================================
 # Kubernetes-Native
 # =============================================================================
@@ -3531,10 +4055,13 @@
   repo_url: https://github.com/kubernetes-sigs/agent-sandbox
   description: Kubernetes CRD and controller for isolated agent workloads with gVisor or Kata runtime and warm pod pools.
   isolation_type: [gvisor, kata]
+  security_properties: [egress-allowlist, fork-snapshot]
   capabilities:
     - Declarative CRD
     - gVisor + Kata support
-    - Warm pod pool for <1s cold start
+    - Warm pod pools (SandboxWarmPool) to cut startup time; pause and resume
+    - Snapshots restore a primed sandbox's memory and filesystem into warm-pool sandboxes (Python SDK; GKE with gVisor node pools only)
+    - Managed NetworkPolicy for template-created sandboxes blocks RFC1918 and cloud-metadata egress; a documented Cilium FQDN example allowlists domains per workload identity
     - Persistent storage
     - Stable pod identity
   requirements:
@@ -3544,6 +4071,7 @@
     - Kubernetes required
     - Still maturing
     - No standalone mode
+    - Does not implement isolation itself; its threat model states it configures the gVisor or Kata runtime
   notes: >-
     Official Kubernetes SIG project (launched KubeCon Atlanta Nov 2025).
     Likely to become the standard for K8s agent sandboxing.
@@ -3556,22 +4084,25 @@
   maintainer: Google Cloud
   open_source: false
   license: null
-  url: https://cloud.google.com
+  url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/machine-learning/agent-sandbox
   repo_url: null
-  description: Managed Kubernetes service for AI code isolation on GKE using gVisor and kubernetes-sigs/agent-sandbox.
+  description: GKE's agent sandbox, built on kubernetes-sigs/agent-sandbox, running sandboxes under gVisor (GKE Sandbox) with warm pools, FQDN egress policies, and Pod snapshots of memory and filesystem.
   isolation_type: [gvisor, kata]
+  security_properties: [egress-allowlist, fork-snapshot]
   capabilities:
-    - Managed gVisor/Kata runtime
-    - GKE integration
-    - Warm pools
-    - Persistent storage
-    - Cloud IAM
+    - Managed gVisor runtime (GKE Sandbox); microVMs through self-installed Kata Containers, outside Google support
+    - Warm pools of sandboxes from SandboxTemplate resources; persistent storage
+    - Outbound connections restricted to approved domains with FQDNNetworkPolicy objects
+    - Pod snapshots capture memory and filesystem and start multiple new sandboxes from the same initialized state (gVisor only)
+    - IAM permissions granted to the sandbox Pod
   requirements:
     - Google Cloud account
-    - GKE cluster
+    - GKE 1.35.2-gke.1269000 or later; Pod snapshots need 1.35.3-gke.1234000 or later
   limitations:
     - GKE-only
     - Vendor lock-in
+    - No gateway for out-of-sandbox credential injection; the docs advise deploying your own external proxy
+    - Kata Containers is not a Google Cloud product and Google's support and SLAs do not apply; the recommended security policy allows only gVisor
   notes: >-
     Managed wrapper around the open-source agent-sandbox project.
     If you're already on GKE, this is the path of least resistance.
@@ -3588,6 +4119,7 @@
   repo_url: https://github.com/earayu/treadstone
   description: Self-hostable Kubernetes sandbox control plane that provisions gVisor-isolated pods from templates, with CLI, Python SDK, REST API, and built-in browser handoff for human intervention.
   isolation_type: [gvisor]
+  security_properties: []
   capabilities:
     - Kubernetes CRD-based provisioning (built on kubernetes-sigs/agent-sandbox)
     - gVisor isolation
@@ -3621,6 +4153,7 @@
   repo_url: https://github.com/openkruise/agents
   description: Kubernetes operator for agent sandbox lifecycle management with resource pooling, hibernation, checkpoint/restore, and E2B API compatibility.
   isolation_type: [container]
+  security_properties: [fork-snapshot]
   capabilities:
     - Sandbox pod lifecycle management
     - Resource pooling
@@ -3650,6 +4183,7 @@
   repo_url: https://github.com/sandbox0-ai/sandbox0
   description: Kubernetes-native agent sandbox platform with warm pod pools, JuiceFS persistent storage, network policy enforcement, and in-pod process manager.
   isolation_type: [container, gvisor]
+  security_properties: [credential-proxy, egress-allowlist]
   capabilities:
     - Warm pod pools
     - JuiceFS persistent storage
@@ -3681,6 +4215,7 @@
   repo_url: https://github.com/mitos-run/mitos
   description: Kubernetes-native runtime that gives each agent a Firecracker microVM and live copy-on-write forks a running VM into N siblings in tens of milliseconds, with durable versioned workspaces and declarative CRDs.
   isolation_type: [microvm, kvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - Firecracker microVM per agent (KVM hardware isolation)
     - Live copy-on-write fork of a running VM into N siblings (tens of ms)
@@ -3715,6 +4250,7 @@
   repo_url: https://github.com/dam-agents/dam
   description: Self-hostable Kubernetes platform for running headless coding-agent harnesses, each in an isolated pod with deny-all-egress NetworkPolicy, pod SecurityContextConstraints, a policy-enforced access gateway, and zero-trust credential injection.
   isolation_type: [container]
+  security_properties: [credential-proxy, egress-allowlist]
   capabilities:
     - Isolated Kubernetes pod per agent
     - Deny-all egress NetworkPolicy per agent
@@ -3748,6 +4284,7 @@
   repo_url: https://github.com/angristan/netclode
   description: Self-hosted coding-agent service running each Claude Code, Codex, Copilot, or OpenCode session in a Kata Containers microVM on Cloud Hypervisor under k3s, with a native iOS and macOS client.
   isolation_type: [kata, microvm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
     - Warm pool of pre-booted Kata VMs claimed per session; default 4 vCPU and 4 GB RAM per VM
     - JuiceFS on S3 (Redis metadata) holds workspace, Docker data, and SDK session; pause deletes the VM and resume remounts the storage
@@ -3783,6 +4320,7 @@
   repo_url: https://github.com/xiaods/k8e
   description: Single-binary Kubernetes distribution built on K3s components that adds a sandbox gateway, warm pod pools, snapshots, and Cilium egress policy for agent sessions under gVisor, Kata, or Firecracker runtime classes.
   isolation_type: [gvisor, kata, container]
+  security_properties: [egress-allowlist, audit-log, fork-snapshot]
   capabilities:
     - Sandbox gateway over gRPC with mTLS plus an E2B-compatible HTTP surface (pkg/sandbox/e2b) for sessions, exec, files, PTY terminals, expose, and snapshots
     - Auto-detects installed runsc, Kata, or firecracker-containerd shims and registers RuntimeClasses; gVisor is the recommended default
@@ -3810,6 +4348,54 @@
   adoption_effort: install
   deployment_model: kubernetes
 
+- name: Cordium
+  category: kubernetes
+  maintainer: Octelium Labs
+  open_source: true
+  license: Apache-2.0
+  url: https://octelium.com/docs/cordium
+  repo_url: https://github.com/octelium/cordium
+  description: Self-hosted sandbox platform on Kubernetes and Octelium that runs each Workspace as a rootless
+    container under a hardened supervisor and gives agents secretless, identity-checked access to SSH, databases,
+    Kubernetes and HTTP APIs.
+  isolation_type:
+    - container
+    - user-namespace
+  security_properties: [credential-proxy, egress-allowlist, audit-log, fork-snapshot]
+  capabilities:
+    - Each Workspace runs in a pod whose supervisor launches the sandbox as a rootless container; root inside maps to
+      an unprivileged user outside, allowing package installs and nested containers
+    - Egress restricted by CIDR and port, default-deny available, enforced by the supervisor outside the sandbox;
+      read-only root filesystem and configurable Linux capabilities
+    - psql, ssh, curl and kubectl reach Octelium Services without holding upstream credentials; the identity-aware
+      proxy applies them at the protocol layer
+    - Per-request L7 attribute-based access control with CEL and OPA policies; OIDC, SAML 2.0, passkeys and workload
+      identity federation
+    - WorkspaceSnapshots restore into new Workspaces for rollback or parallel runs; template pre-builds; persistent,
+      ephemeral and shared Volumes
+    - Access over browser terminal, SSH and IDEs, the cordium CLI, and gRPC SDKs for Go, Python, Rust and TypeScript
+    - OpenTelemetry export of per-request access logs tagged with the Workspace identity; built-in agent with
+      configurable approvals
+  requirements:
+    - Kubernetes; the quick-install guide targets a single-node Linux VM or VPS, and an existing Octelium Cluster or
+      multi-node cluster is also supported
+    - CSI storage with volume snapshot support for snapshots and pre-builds; a multi-writer filesystem (NFS, CephFS,
+      EFS) for shared Volumes
+  limitations:
+    - Repository created 2026-03-01; one committer (360 commits) and 107 GitHub stars at inclusion; v0.21.0
+    - Isolation is a rootless container on the node kernel; there is no VM per Workspace
+    - Cordium's own code is Apache-2.0, but deployments may include Octelium Cluster components under AGPL-3.0
+    - Designed for single-tenant self-hosting
+  notes: >-
+    Most credential-brokering entries substitute API keys into HTTP headers. Cordium uses Octelium's zero-trust
+    access proxy, so the same secretless model covers SSH, PostgreSQL and kubectl, with an access decision on every
+    request tied to the Workspace's identity. It positions itself against Daytona and E2B and serves human
+    development environments and agent runs from the same Workspace spec, closer in shape to Coder than to the
+    Agent Sandbox (kubernetes-sigs) CRDs.
+  isolation_tier: container
+  adoption_effort: install
+  deployment_model: kubernetes
+
 # =============================================================================
 # Development Environments
 # =============================================================================
@@ -3823,6 +4409,7 @@
   repo_url: null
   description: Serverless platform with container-based sandbox capabilities and auto-scaling.
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - Container isolation
     - Auto-scaling
@@ -3849,6 +4436,7 @@
   repo_url: null
   description: "Pivoted from CDE to \"mission control for AI agents\" with sandboxed dev environments, AI agents, and guardrails."
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - API-first environments
     - devcontainer.json support
@@ -3878,6 +4466,7 @@
   repo_url: null
   description: Cloud-hosted dev environments usable for isolating agent execution in a full Linux VM.
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - Full Linux VM
     - devcontainer.json support
@@ -3908,6 +4497,7 @@
   repo_url: https://github.com/coder/coder
   description: Self-hosted remote development platform with container and VM workspaces, RBAC, and audit logging.
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - Self-hosted
     - Container and VM workspaces
@@ -3935,6 +4525,7 @@
   repo_url: https://github.com/loft-sh/devpod
   description: Client-only tool for reproducible, provider-agnostic dev environments using devcontainer.json.
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - Provider-agnostic (Docker/SSH/K8s/cloud)
     - devcontainer.json support
@@ -3962,6 +4553,7 @@
   repo_url: https://github.com/VirtusLab/sandcat
   description: Docker/devcontainer sandbox that routes all container traffic through a transparent WireGuard-to-mitmproxy for allow/deny egress filtering and injects secrets at the proxy so the container never sees real credential values.
   isolation_type: [container]
+  security_properties: [credential-proxy, egress-allowlist]
   capabilities:
     - Devcontainer or standalone Docker sandbox
     - Transparent WireGuard tunnel routing all HTTP/S, DNS, and TCP/UDP to mitmproxy
@@ -3994,6 +4586,7 @@
   repo_url: https://github.com/mcdonc/klangk
   description: Self-hosted multi-user collaborative coding platform that runs each user's agent workspace in its own rootless-podman container, with real-time collaboration (presence, terminal-sharing, ACLs) and bundled agents.
   isolation_type: [container, seccomp]
+  security_properties: []
   capabilities:
     - Rootless podman, one container per workspace (filesystem, process, network)
     - pasta networking and seccomp profiles
@@ -4028,6 +4621,7 @@
   repo_url: https://github.com/arcboxlabs/arcbox
   description: Rust container and VM runtime for macOS that exposes a Docker-compatible socket, runs k3s and Linux/macOS guests, and boots disposable agent sandboxes as Firecracker microVMs nested inside a Hypervisor.framework VM.
   isolation_type: [microvm, kvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - Docker-compatible socket proxied to a guest dockerd; Docker CLI and Compose files unchanged
     - Local k3s cluster managed by the daemon with kubectl host integration
@@ -4061,12 +4655,13 @@
 - name: ComputeSDK
   category: abstraction
   maintainer: ComputeSDK
-  open_source: false
-  license: null
+  open_source: true
+  license: MIT
   url: https://www.computesdk.com
-  repo_url: null
+  repo_url: https://github.com/computesdk/computesdk
   description: Unified API across multiple sandbox providers (E2B, Daytona, Modal, Blaxel, etc.).
   isolation_type: [microvm, container]
+  security_properties: []
   capabilities:
     - Provider-agnostic API
     - Single SDK for multiple backends
@@ -4091,6 +4686,7 @@
   repo_url: null
   description: Sandbox integration layer within the LangChain agent framework.
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - Framework integration
     - Provider abstraction
@@ -4117,6 +4713,7 @@
   repo_url: https://github.com/qwibitai/nanoclaw
   description: Lightweight containerized agent orchestration wrapping Claude Code with messaging platform integrations.
   isolation_type: [container]
+  security_properties: []
   capabilities:
     - Container isolation (Docker/Docker Sandboxes/Apple Container)
     - WhatsApp/Telegram/Slack/Discord/Gmail integration
@@ -4144,6 +4741,7 @@
   repo_url: https://github.com/agentscope-ai/agentscope-runtime
   description: Agent runtime framework with real sandbox backends (Docker, gVisor, BoxLite, K8s, serverless) and pre-built sandbox images for GUI, browser, and mobile.
   isolation_type: [container, gvisor]
+  security_properties: []
   capabilities:
     - Docker container sandboxing (default)
     - Optional gVisor hardening
@@ -4178,6 +4776,7 @@
   repo_url: https://github.com/TwillAI/agentbox-sdk
   description: TypeScript SDK that runs coding agents (Claude Code, opencode, codex) as server processes inside swappable sandbox backends (E2B, Modal, Daytona, Vercel, local Docker), each agent reached over its upstream-native protocol.
   isolation_type: [microvm, container]
+  security_properties: []
   capabilities:
     - Five sandbox backends (E2B, Modal, Daytona, Vercel, local-docker)
     - Native-protocol agent transports — Claude Code custom HTTP daemon, opencode SSE with Last-Event-ID resume, codex JSON-RPC WebSocket
@@ -4212,6 +4811,7 @@
   repo_url: https://github.com/Kiln-AI/Kilntainers
   description: Python MCP server exposing one sandbox_exec tool that gives each MCP connection its own ephemeral Linux sandbox on Docker/Podman, Modal, E2B, or a WASM (go-busybox) backend.
   isolation_type: [container, microvm, wasm]
+  security_properties: []
   capabilities:
     - One sandbox per MCP connection, created on first sandbox_exec and destroyed when the connection closes
     - Backends selectable by flag (--backend docker|e2b|modal|go_busybox|wasm); any OCI image for Docker/Podman, GPU and region options on Modal
@@ -4251,6 +4851,7 @@
   repo_url: https://github.com/firecracker-microvm/firecracker
   description: Lightweight microVM monitor using KVM with <5MB overhead, powering Lambda, Fargate, E2B, Vercel, Bunnyshell, and Fly Sprites.
   isolation_type: [kvm, microvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - KVM hardware isolation
     - <125ms boot
@@ -4283,6 +4884,7 @@
   repo_url: https://github.com/google/gvisor
   description: User-space kernel that intercepts and re-implements Linux syscalls, providing container isolation without hardware virtualization.
   isolation_type: [gvisor]
+  security_properties: [syscall-observability]
   capabilities:
     - Syscall interception in user space
     - No hardware virtualization needed
@@ -4310,6 +4912,7 @@
   repo_url: https://github.com/kata-containers/kata-containers
   description: VM-level isolation per container, OCI/CRI compatible, supporting QEMU, Cloud Hypervisor, and Firecracker VMMs.
   isolation_type: [kata, kvm]
+  security_properties: []
   capabilities:
     - Hardware VM per container
     - OCI/CRI compatible
@@ -4337,6 +4940,7 @@
   repo_url: https://github.com/containers/libkrun
   description: Library-based KVM virtualization with container-competitive startup, supporting Apple Virtualization.framework on macOS.
   isolation_type: [kvm]
+  security_properties: []
   capabilities:
     - Library-embeddable (no daemon)
     - KVM isolation
@@ -4363,6 +4967,7 @@
   repo_url: https://github.com/zerobootdev/zeroboot
   description: Sub-millisecond VM sandboxes via COW forking of Firecracker snapshots (~0.8ms fork creation).
   isolation_type: [kvm, microvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - KVM isolation
     - Firecracker snapshot COW forking
@@ -4390,6 +4995,7 @@
   repo_url: https://github.com/cloud-hypervisor/cloud-hypervisor
   description: Rust VMM on KVM and Microsoft Hypervisor built from rust-vmm crates, with paravirtualized-only devices, CPU/memory/PCI hotplug, live migration, and snapshot/restore for Linux and Windows guests.
   isolation_type: [kvm]
+  security_properties: [fork-snapshot]
   capabilities:
     - Runs on KVM (Linux) and Microsoft Hypervisor (MSHV); x86-64 and AArch64, experimental riscv64
     - 64-bit Linux and Windows 10 / Windows Server 2019 guests
@@ -4428,6 +5034,7 @@
     SEV-SNP).
   isolation_type:
     - seccomp
+  security_properties: []
   capabilities:
     - Linux userland platform installs a seccomp-BPF filter that traps the program's system calls into the library OS
     - Optional ELF syscall rewriter (--rewrite-syscalls) hooks syscall instructions ahead of time to cut trap overhead
@@ -4450,6 +5057,36 @@
   adoption_effort: compose
   deployment_model: self-hosted
 
+- name: Apple container
+  category: vm-runtime
+  maintainer: Apple
+  open_source: true
+  license: Apache-2.0
+  url: https://github.com/apple/container
+  repo_url: https://github.com/apple/container
+  description: Apple's command-line tool and Swift Containerization package for running OCI Linux containers on Apple-silicon Macs, each inside its own lightweight virtual machine on Virtualization.framework.
+  isolation_type: [microvm]
+  security_properties: []
+  capabilities:
+    - Each Linux container runs in its own lightweight VM with an optimized kernel for sub-second starts
+    - Consumes and produces OCI images; pulls from and pushes to standard registries
+    - vminitd init process inside the VM exposes a gRPC API over vsock
+    - Dedicated IP address per container; Rosetta 2 for linux/amd64 images
+    - Containerization Swift package (apple/containerization) exposes the VM, image, ext4 and process APIs to other tools
+  requirements:
+    - Mac with Apple silicon running macOS 26 or later
+  limitations:
+    - macOS only; the maintainers do not address issues not reproducible on macOS 26
+    - A general-purpose container runtime with no agent-specific network policy or credential handling
+  notes: >-
+    The VM-per-container substrate several macOS entries build on: InstaVM's local runner, sand, agentcage's
+    apple-container backend and mudroom's default backend. It gives each container a separate kernel on a Mac
+    without Docker Desktop's shared Linux VM. The Containerization package (apple/containerization, 9k stars)
+    is the library; container (52k stars) is the CLI built on it.
+  isolation_tier: microvm
+  adoption_effort: install
+  deployment_model: local
+
 # =============================================================================
 # OS-Level Sandboxing (Building Blocks)
 # =============================================================================
@@ -4463,6 +5100,7 @@
   repo_url: https://github.com/containers/bubblewrap
   description: Unprivileged user-namespace sandbox for Linux requiring no root, used by Claude Code and Flatpak.
   isolation_type: [user-namespace]
+  security_properties: []
   capabilities:
     - User namespaces
     - Mount namespaces
@@ -4489,6 +5127,7 @@
   repo_url: null
   description: macOS mandatory access control using SBPL policies for filesystem, network, and process restrictions.
   isolation_type: [seatbelt]
+  security_properties: []
   capabilities:
     - Filesystem access control
     - Network control
@@ -4516,6 +5155,7 @@
   repo_url: https://github.com/netblue30/firejail
   description: SUID sandbox combining namespaces, seccomp, and capabilities with desktop-aware features (audio, display).
   isolation_type: [user-namespace, seccomp]
+  security_properties: []
   capabilities:
     - Namespace isolation
     - seccomp-BPF filtering
@@ -4546,6 +5186,7 @@
   repo_url: null
   description: Unprivileged filesystem access control at kernel level, used by Codex CLI and NVIDIA OpenShell.
   isolation_type: [landlock]
+  security_properties: []
   capabilities:
     - Filesystem access restrictions per path
     - Unprivileged (no root)
@@ -4573,6 +5214,7 @@
   repo_url: null
   description: Syscall filtering using BPF programs to kill, trap, or errno on forbidden syscalls.
   isolation_type: [seccomp]
+  security_properties: []
   capabilities:
     - Syscall-level filtering
     - BPF programmability
@@ -4599,6 +5241,7 @@
   repo_url: null
   description: Foundation of all container technology — PID, mount, network, user, UTS, and IPC namespaces plus cgroups for resource limits.
   isolation_type: [user-namespace]
+  security_properties: []
   capabilities:
     - Process isolation (PID namespace)
     - Filesystem isolation (mount namespace)
@@ -4628,6 +5271,7 @@
   repo_url: https://github.com/google/nsjail
   description: Process isolation tool combining namespaces, seccomp, and resource limits with the Kafel policy language.
   isolation_type: [user-namespace, seccomp]
+  security_properties: []
   capabilities:
     - Namespace isolation
     - seccomp-BPF filtering
@@ -4662,6 +5306,7 @@
   repo_url: https://github.com/bytecodealliance/wasmtime
   description: Fast, secure WebAssembly runtime with WASI capability-based security and linear memory isolation.
   isolation_type: [wasm]
+  security_properties: []
   capabilities:
     - Memory-safe execution
     - WASI capability-based security
@@ -4691,6 +5336,7 @@
   repo_url: https://github.com/WasmEdge/WasmEdge
   description: Cloud-native WebAssembly runtime optimized for edge, AI, and serverless workloads.
   isolation_type: [wasm]
+  security_properties: []
   capabilities:
     - Memory-safe execution
     - WASI support
@@ -4719,6 +5365,7 @@
   repo_url: https://github.com/wasmCloud/wasmCloud
   description: Application platform for building distributed Wasm applications with capability-based security.
   isolation_type: [wasm]
+  security_properties: []
   capabilities:
     - Distributed Wasm applications
     - Capability-based security model
@@ -4746,20 +5393,24 @@
   license: null
   url: https://github.com/microsoft/wassette
   repo_url: https://github.com/microsoft/wassette
-  description: Wasm Components exposed via MCP, using Wasmtime runtime with agents fetching Wasm tools from OCI registries.
+  description: MCP server that runs Wasm Component tools in Wasmtime under deny-by-default per-component permissions, loading components from local files, OCI registries or HTTPS URLs.
   isolation_type: [wasm]
+  security_properties: [egress-allowlist]
   capabilities:
     - Wasm Component Model
     - MCP interface
-    - Deny-by-default security
+    - Deny-by-default permissions per component for storage paths, network hosts (wildcards allowed) and environment variables, granted ahead of time via CLI or MCP tools
     - Wasmtime runtime (browser-grade isolation)
-    - OCI registry integration
+    - OCI registry integration; policies bundled inside OCI artifacts are rejected by default
   requirements:
     - Rust toolchain
     - MCP-compatible agent
   limitations:
     - Wasm only (must compile tools to Wasm)
-    - Early ecosystem
+    - Early ecosystem; the README states it is not production ready
+    - The HTTP transport performs no authentication or authorization of its own (threat model)
+    - Environment-variable permissions hand API keys to the component itself
+    - Denials are logged to stderr only; nothing persists them unless the operator captures the stream
   notes: >-
     Interesting intersection of MCP and Wasm — agents discover and load
     sandboxed tools via MCP from OCI registries. Microsoft backing.
@@ -4777,6 +5428,7 @@
   repo_url: https://github.com/pyodide/pyodide
   description: CPython compiled to WebAssembly providing browser-grade sandbox security for Python execution.
   isolation_type: [wasm]
+  security_properties: []
   capabilities:
     - Full CPython in Wasm
     - Browser-grade isolation
@@ -4804,6 +5456,7 @@
   repo_url: https://github.com/capsulerun/runtime
   description: CLI and SDK that compile Python or TypeScript/JavaScript tasks to WebAssembly and run them on Wasmtime/WASI under CPU-fuel, memory and timeout limits with filesystem and domain allowlists.
   isolation_type: [wasm]
+  security_properties: [egress-allowlist]
   capabilities:
     - Compiles Python 3.13+ and TypeScript/JavaScript (Node.js 22+, npm packages and ES modules) to Wasm modules run on Wasmtime with WASI
     - CPU limited by Wasmtime fuel metering with LOW/MEDIUM/HIGH presets or a custom value
@@ -4840,6 +5493,7 @@
   repo_url: https://github.com/eryx-org/eryx
   description: Wasmtime sandbox embedding full CPython 3.14 compiled to WASI, with memory, CPU-fuel and timeout limits, no filesystem or network by default, and host-controlled async callbacks for permitted access.
   isolation_type: [wasm]
+  security_properties: [credential-proxy, egress-allowlist, fork-snapshot]
   capabilities:
     - Full CPython 3.14 (componentize-py WASI build), so the standard library and pure-Python wheels run unmodified
     - Configurable memory caps, CPU fuel limits and execution timeouts
@@ -4877,6 +5531,7 @@
   repo_url: https://github.com/amlalabs/amla-sandbox
   description: Python package running agent-written JavaScript and shell inside a bundled Rust WASM/WASI runtime where every tool call is checked against explicit capability grants and a parameter-constraint DSL.
   isolation_type: [wasm]
+  security_properties: []
   capabilities:
     - pip install amla-sandbox ships the runtime as amla_sandbox.wasm; README states no Docker or VM required
     - Guest languages JavaScript and shell (language="javascript" / "shell")

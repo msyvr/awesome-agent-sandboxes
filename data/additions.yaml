@@ -243,11 +243,37 @@
     - LiteBox
     - Amazon Bedrock AgentCore Code Interpreter
     - Deno Sandbox
+    - agentcage
+    - Apple container
 
 - date: "2026-09-14"
   entries:
     - quicksand
+    - tinysandbox
+
+- date: "2026-09-21"
+  entries:
+    - Cordium
+    - Wardyn
 
 - date: "2026-10-12"
   entries:
     - Strands Box
+
+- date: "2026-10-19"
+  entries:
+    - hotcell
+
+- date: "2026-11-02"
+  entries:
+    - mudroom
+
+- date: "2026-11-16"
+  entries:
+    - Warden
+    - opencode-sandbox
+
+- date: "2026-11-23"
+  entries:
+    - Pullrun
+    - Cloudflare Sandbox SDK

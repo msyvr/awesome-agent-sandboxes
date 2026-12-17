@@ -1358,3 +1358,221 @@
   reason: "Coding agent (repo now MrWangJustToDo/Codent)"
 - url: https://github.com/BerSecHub/awesome-ai-red-team
   reason: "Awesome-list"
+
+# --- 2026-12-04 review, group 2 of 10 (issues #63-#92) ---
+- url: https://github.com/cocoonstack/sandbox-operator
+  reason: "Kubernetes aggregated apiserver and E2B-compatible surface for cocoon sandbox (already listed); folded into that entry"
+- url: https://github.com/garrytan/gstack
+  reason: "Claude Code configuration and tool collection"
+- url: https://github.com/Gathin23/cleanyourtv
+  reason: "Android TV debloat tool"
+- url: https://github.com/kortix-ai/CompanyOS
+  reason: "Multi-agent company platform"
+- url: https://github.com/ai-boost/awesome-prompts
+  reason: "Awesome-list"
+- url: https://github.com/gmh5225/awesome-game-security
+  reason: "Awesome-list"
+- url: https://github.com/marcelscruz/dev-resources
+  reason: "Resource list"
+- url: https://github.com/8gears/n8n-helm-chart
+  reason: "Helm chart for n8n"
+- url: https://github.com/google/three-live
+  reason: "3D and CAD runtime"
+- url: https://github.com/LLMSecurity/awesome-agent-skills-security
+  reason: "Awesome-list"
+- url: https://github.com/linuxserver/proot-apps
+  reason: "Desktop apps packaged for proot; not agent or untrusted-code isolation"
+- url: https://github.com/pixari/OpenTodo
+  reason: "Task manager (repo now OpenTodoApp/OpenTodo)"
+- url: https://github.com/Dicklesworthstone/eidetic_engine_cli
+  reason: "Memory store for coding agents"
+- url: https://github.com/ReviewStage/luke
+  reason: "Software factory (repo now ReviewStage/vespin)"
+- url: https://github.com/KE7/helix
+  reason: "Evolutionary code optimization with LLMs"
+- url: https://github.com/maxrionloop/opengptloop
+  reason: "General-purpose agent (repo now mythgram-ai/mythgram-agent)"
+- url: https://github.com/MatrixCoreX/RustClaw
+  reason: "Agent product"
+- url: https://github.com/Rul1an/assay
+  reason: "MCP tool-call policy and evidence log; no execution isolation"
+- url: https://github.com/keiretsu-labs/kubernetes-manifests
+  reason: "GitOps manifests; repo unreachable"
+- url: https://github.com/rustrum/xepak
+  reason: "REST service DSL for SQLite"
+- url: https://github.com/seaweedfs/seaweed-block
+  reason: "Block storage"
+- url: https://github.com/getappz/agentflare
+  reason: "Coding-agent runner and coordinator"
+- url: https://github.com/agent-labs-dev/mergeloop
+  reason: "Merge queue with an agent"
+- url: https://github.com/dentarg/ai
+  reason: "Personal script that starts an agent in a container; no differentiator from existing container-tier entries"
+- url: https://github.com/MrCipherSmith/keryx
+  reason: "Agent workspace toolkit"
+
+# --- 2026-12-04 review, group 3 of 10 (issues #63-#92) ---
+- url: https://github.com/OpenRod/OpenRod
+  reason: "Web console over listed NVIDIA OpenShell (sandbox creation, egress policy editing); noted in the OpenShell entry"
+- url: https://github.com/ashishb/amazing-sandbox
+  reason: "Docker/Podman/Seatbelt/bwrap tool wrapper; network on by default and .env plus agent credentials loaded into the sandbox; no differentiator from existing container-tier entries"
+- url: https://github.com/debfx/runjail
+  reason: "General-purpose Linux namespace and seccomp sandbox CLI with no agent features; network on/off only; overlaps listed bubblewrap and Firejail"
+- url: https://github.com/JuliusBrussee/caveman
+  reason: "Token-saving skill and local proxy for coding agents"
+- url: https://github.com/akullpp/awesome-java
+  reason: "Awesome-list"
+- url: https://github.com/awesome-dsh-plugin/awesome-dsh-plugin
+  reason: "Awesome-list"
+- url: https://github.com/We5ter/Scanners-Box
+  reason: "Security tool list"
+- url: https://github.com/Anil-matcha/awesome-open-source-saas-alternatives
+  reason: "Awesome-list"
+- url: https://github.com/eliasstravik/shepherdr
+  reason: "Multi-machine coding-agent runner"
+- url: https://github.com/h5i-dev/h5i
+  reason: "Headless browser for agents"
+- url: https://github.com/vitoplantamura/HackerNewsRemovals
+  reason: "Unrelated (Hacker News list)"
+- url: https://github.com/InftyAI/Awesome-LLMOps
+  reason: "Awesome-list"
+- url: https://github.com/toolsdk-ai/toolsdk-mcp-registry
+  reason: "MCP server registry"
+- url: https://github.com/olafkfreund/nixarchy
+  reason: "NixOS packaging"
+- url: https://github.com/BRF-Tech/filex
+  reason: "Self-hosted file manager"
+- url: https://github.com/AI-sandbox/ADAMIXTURE
+  reason: "Genetic clustering method; unrelated"
+- url: https://github.com/sehoon787/my-codex
+  reason: "Agent harness for Codex CLI"
+- url: https://github.com/kychee-com/run402
+  reason: "Backend infrastructure for agents"
+- url: https://github.com/picassio/pi-phone
+  reason: "Android client for the pi agent"
+- url: https://github.com/AGGIB/Stroq
+  reason: "Traces which tool result prompted an agent's command and blocks it; no execution isolation"
+- url: https://github.com/ArcfluxResearch/dudes
+  reason: "Multi-agent orchestrator"
+- url: https://github.com/schalkneethling/create-project-calavera
+  reason: "Linter and formatter project skeleton"
+- url: https://github.com/aaronlyt/awesome-agentic-environment-evolving
+  reason: "Awesome-list"
+- url: https://github.com/halpworld/halpradio
+  reason: "Terminal radio player; unrelated"
+- url: https://github.com/Eumok1/Psi-Omega-Protocol
+  reason: "LLM API wrapper"
+- url: https://github.com/patrykorwat/open-dream-rsi
+  reason: "Self-improvement research framework"
+- url: https://github.com/korableg/dtshim
+  reason: "Runs host commands from inside Docker containers; weakens isolation rather than providing it"
+
+# --- 2026-12-04 review, group 4 of 10 (issues #63-#92) ---
+- url: https://github.com/domdomegg/tool-sandbox
+  reason: "Wasm JavaScript code-execution library with host-bridged tool and MCP calls; same pattern as listed monty, Capsule and tinysandbox"
+- url: https://github.com/instavm/coderunner
+  reason: "Now a local assistant app; the standalone sandbox is on its v1 branch; noted in the InstaVM entry"
+- url: https://github.com/browser-use/browser-use
+  reason: "Browser agent library"
+- url: https://github.com/sickn33/agentic-awesome-skills
+  reason: "Skill catalog"
+- url: https://github.com/yc-software/qm
+  reason: "Multiplayer agent harness"
+- url: https://github.com/Tencent/BrowserSkill
+  reason: "Browser control for agents"
+- url: https://github.com/andyrewlee/awesome-agent-orchestrators
+  reason: "Awesome-list"
+- url: https://github.com/ConardLi/easy-agent
+  reason: "Coding agent"
+- url: https://github.com/Ostorlab/KEV
+  reason: "Vulnerability scanner"
+- url: https://github.com/aimpact-inc/repo-harness
+  reason: "Workflow harness for coding agents"
+- url: https://github.com/hoilc/scoop-lemon
+  reason: "Scoop bucket; unrelated"
+- url: https://github.com/makushingu/harness-maxxing
+  reason: "Web control room for Claude Code"
+- url: https://github.com/mcpHQ/awesome-mcp-servers
+  reason: "Awesome-list"
+- url: https://github.com/HarnessMD/awesome-agent-capabilities
+  reason: "Awesome-list"
+- url: https://github.com/tayyabimam1/awesome-ai-agent-stack
+  reason: "Awesome-list"
+- url: https://github.com/gvergnaud/bise
+  reason: "Multi-agent harness"
+- url: https://github.com/DailybotHQ/deepworkplan-skill
+  reason: "Agent skill"
+- url: https://github.com/glslang/windbg-mcp
+  reason: "MCP server for WinDbg"
+- url: https://github.com/gamedevpl/www.gamedev.pl
+  reason: "Game-building MCP server; unrelated"
+- url: https://github.com/argus-foundry/argus
+  reason: "Agent dashboard"
+- url: https://github.com/giantswarm/agent-platform
+  reason: "MCP gateway deployment package"
+- url: https://github.com/manuelcecchetto/pi-gna
+  reason: "Desktop app for the pi agent"
+- url: https://github.com/linny006/agent-eval-harness
+  reason: "Coding-agent benchmark"
+- url: https://github.com/afollestad/alveary
+  reason: "Agent orchestration app"
+- url: https://github.com/jasonthird/high-performance-search-engine
+  reason: "Search engine; unrelated"
+
+# --- 2026-12-04 review, group 5 of 10 (issues #63-#92) ---
+- url: https://github.com/apple/containerization
+  reason: "Swift package underlying Apple container (listed); noted in that entry"
+- url: https://github.com/computesdk/computesdk
+  reason: "Repository of listed ComputeSDK; now its repo_url"
+- url: https://github.com/opencoredev/sandbox-sdk
+  reason: "Unified TypeScript API over 21 hosted sandbox providers; same role as listed ComputeSDK, no isolation of its own"
+- url: https://github.com/perylemke/kaxa
+  reason: "CLI wrapper over hosted sandbox providers; no isolation of its own"
+- url: https://github.com/larytet-py/AirlockAI
+  reason: "Infrastructure-access gateway for agents near EC2 and Kubernetes; Mode 1 installs session SSH keys and passwordless sudo on real nodes, isolation is a Docker container; overlaps OneCLI and Wardyn"
+- url: https://github.com/pbakaus/impeccable
+  reason: "Design vocabulary for coding agents"
+- url: https://github.com/serverless/serverless
+  reason: "Serverless deployment framework"
+- url: https://github.com/superset-sh/superset
+  reason: "Agentic IDE orchestrating coding agents (repo now ParadevAI/Paradev)"
+- url: https://github.com/crmne/ruby_llm
+  reason: "LLM framework"
+- url: https://github.com/NVIDIA-NeMo/labs-OO-Agents
+  reason: "Agent framework"
+- url: https://github.com/MadAppGang/claudish
+  reason: "Claude Code model proxy"
+- url: https://github.com/1ay1/agentty
+  reason: "Coding agent (repo now agentty-org/agentty)"
+- url: https://github.com/AbdelStark/awesome-typesafe-jev
+  reason: "Awesome-list"
+- url: https://github.com/cacheplane/b4run
+  reason: "Unrelated"
+- url: https://github.com/Sma1lboy/rove
+  reason: "Agent multiplexer with git worktrees"
+- url: https://github.com/clabby/tact
+  reason: "Terminal interface for an agent"
+- url: https://github.com/GoogleCloudPlatform/k8s-aibom
+  reason: "Kubernetes AI inventory controller"
+- url: https://github.com/QAInsights/awesome-ai-tools
+  reason: "Awesome-list"
+- url: https://github.com/Cycls/cycls
+  reason: "Agent distribution SDK"
+- url: https://github.com/IstiN/flutter_agent_harness
+  reason: "Agent harness for Dart and Flutter"
+- url: https://github.com/KyoMio/dsh-zen-remote
+  reason: "Remote UI for an agent harness"
+- url: https://github.com/manishiitg/agentworks
+  reason: "Agent work platform"
+- url: https://github.com/lingshu-ai-agent/lingshu
+  reason: "Agent orchestration engine"
+- url: https://github.com/GarvitAgrawal04/SENTINEL
+  reason: "Static analyzer for agent-triggering files; no execution isolation"
+- url: https://github.com/alphaparkinc/awesome-ai-agent-skills
+  reason: "Skill index (repo unreachable)"
+- url: https://github.com/linny006/agent-framework-radar
+  reason: "Framework index"
+- url: https://github.com/binary16labs/prime-silo
+  reason: "Agent OS harness"
+- url: https://github.com/JiwenJ/Awesome-LLM-Tech-Report
+  reason: "Awesome-list"
