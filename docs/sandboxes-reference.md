@@ -1054,6 +1054,21 @@ Docker/Podman wrapper from StrongDM that runs a coding agent in a container whil
 
 _Notes: The Cedar question is settled by docs/design/CEDAR.md, which states policies are transpiled to Leash IR and loaded into eBPF LSM programs and the MITM proxy, so forbid rules deny actions rather than only log them, with the MCP permit exception noted above. Compared with agent-glovebox (Docker plus monitor and credential scoping) Leash's distinguishing pieces are a formal policy language with a linted subset and the MCP tool-call layer; compared with clampdown it enforces via eBPF LSM from a sidecar rather than via Landlock and seccomp inside the agent container. Ships from a commercial vendor (StrongDM) under Apache-2.0 with a binary-distribution disclaimer stating no support or maintenance is provided._
 
+<a id="ref-libresbx"></a>
+### LibreSBX
+
+**Maintainer:** Liraz Siri · **License:** GPL-3.0-or-later · [Home](https://github.com/lirazsiri/libresbx)
+
+Local CLI for running coding agents on a private copy of a Git project in a persistent Microsandbox microVM.
+
+- **Isolation:** microvm
+- **Security properties:** credential-proxy
+- **Capabilities:** Runs Claude Code, Codex, OpenCode and ordinary commands; Fetches guest commits as remote-tracking branches without changing the host checkout; Uses placeholder credentials and network-boundary substitution for supported provider logins; Docker inside the VM, sync hooks, templates and runtime TCP port forwarding
+- **Requirements:** Apple silicon macOS or AMD64/ARM64 Linux with KVM
+- **Limitations:** Ignored and untracked files are included in the initial copy; Directories outside Git worktrees are mounted live by default; An agent can still use the provider account and consume quota
+
+_Notes: Credential substitution applies to the built-in Claude Code and Codex OAuth setups and OpenCode 2 with OpenRouter. A standalone custom Claude template with FROM can expose the real credential file._
+
 <a id="ref-lince"></a>
 ### LINCE
 
