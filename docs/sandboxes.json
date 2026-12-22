@@ -1,6 +1,6 @@
 {
  "generated_from": "data/sandboxes.yaml",
- "count": 159,
+ "count": 160,
  "presets": [
   {
    "name": "RL training",
@@ -2400,6 +2400,40 @@
    ],
    "notes": "The skilllite-sandbox component is independently usable — you don't have to use the agent engine to get the sandbox. Three-layer defense model (install scan + pre-exec auth + runtime sandbox) is more depth than most standalone tools offer.",
    "isolation_tier": "process",
+   "adoption_effort": "install",
+   "deployment_model": "local"
+  },
+  {
+   "name": "LibreSBX",
+   "category": "standalone",
+   "maintainer": "Liraz Siri",
+   "open_source": true,
+   "license": "GPL-3.0-or-later",
+   "url": "https://github.com/lirazsiri/libresbx",
+   "repo_url": "https://github.com/lirazsiri/libresbx",
+   "description": "Local CLI for running coding agents on a private copy of a Git project in a persistent Microsandbox microVM.",
+   "isolation_type": [
+    "microvm"
+   ],
+   "security_properties": [
+    "credential-proxy"
+   ],
+   "capabilities": [
+    "Runs Claude Code, Codex, OpenCode and ordinary commands",
+    "Fetches guest commits as remote-tracking branches without changing the host checkout",
+    "Uses placeholder credentials and network-boundary substitution for supported provider logins",
+    "Docker inside the VM, sync hooks, templates and runtime TCP port forwarding"
+   ],
+   "requirements": [
+    "Apple silicon macOS or AMD64/ARM64 Linux with KVM"
+   ],
+   "limitations": [
+    "Ignored and untracked files are included in the initial copy",
+    "Directories outside Git worktrees are mounted live by default",
+    "An agent can still use the provider account and consume quota"
+   ],
+   "notes": "Credential substitution applies to the built-in Claude Code and Codex OAuth setups and OpenCode 2 with OpenRouter. A standalone custom Claude template with FROM can expose the real credential file.",
+   "isolation_tier": "microvm",
    "adoption_effort": "install",
    "deployment_model": "local"
   },
