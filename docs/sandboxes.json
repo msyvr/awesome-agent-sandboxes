@@ -1,6 +1,6 @@
 {
  "generated_from": "data/sandboxes.yaml",
- "count": 159,
+ "count": 160,
  "presets": [
   {
    "name": "RL training",
@@ -1178,6 +1178,36 @@
     "AgentCore Runtime enforces session-to-user mapping only on platform V2 microVM runtimes; on V1 the client backend must enforce it"
    ],
    "notes": "Surfaced via the awesome-sandbox peer list. AWS access is granted through the session's IAM execution role; the documentation read does not say whether role credentials are readable by code in the sandbox, which decides how much a compromised session can exfiltrate in public-network mode. Declaw and Deno Sandbox instead keep secrets outside the VM and substitute them at a proxy. The sandbox network mode (AWS services only) is a fixed preset where other cloud-managed entries offer per-domain allowlists.",
+   "isolation_tier": "microvm",
+   "adoption_effort": "sign-up",
+   "deployment_model": "cloud"
+  },
+  {
+   "name": "GPYou",
+   "category": "cloud-managed",
+   "maintainer": "GPYou",
+   "open_source": false,
+   "license": null,
+   "url": "https://gpyou.ai/computers",
+   "repo_url": null,
+   "description": "Hosted Ubuntu desktops in Firecracker microVMs that agents control over MCP.",
+   "isolation_type": [
+    "microvm"
+   ],
+   "security_properties": [],
+   "capabilities": [
+    "Screenshots, mouse and keyboard input, browser and terminal actions through the MCP desktop tool",
+    "Live view and manual control of the same desktop from the dashboard",
+    "Pause and resume with file retention"
+   ],
+   "requirements": [
+    "GPYou account and a computer key for a Streamable HTTP MCP client"
+   ],
+   "limitations": [
+    "Automatic pause after 24 hours of continuous use",
+    "Paused files expire after seven days"
+   ],
+   "notes": "An agent controls an Ubuntu desktop over MCP. The user can watch the same 1280 × 720 screen, take over mid-task and press Esc to hand control back.",
    "isolation_tier": "microvm",
    "adoption_effort": "sign-up",
    "deployment_model": "cloud"
