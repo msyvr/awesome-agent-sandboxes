@@ -985,6 +985,32 @@
   adoption_effort: sign-up
   deployment_model: cloud
 
+- name: GPYou
+  category: cloud-managed
+  maintainer: GPYou
+  open_source: false
+  license: null
+  url: https://gpyou.ai/computers
+  repo_url: null
+  description: Hosted Ubuntu desktops in Firecracker microVMs that agents control over MCP.
+  isolation_type: [microvm]
+  security_properties: []
+  capabilities:
+    - Screenshots, mouse and keyboard input, browser and terminal actions through the MCP desktop tool
+    - Live view and manual control of the same desktop from the dashboard
+    - Pause and resume with file retention
+  requirements:
+    - GPYou account and a computer key for a Streamable HTTP MCP client
+  limitations:
+    - Automatic pause after 24 hours of continuous use
+    - Paused files expire after seven days
+  notes: >-
+    An agent controls an Ubuntu desktop over MCP. The user can watch the same 1280 × 720 screen,
+    take over mid-task and press Esc to hand control back.
+  isolation_tier: microvm
+  adoption_effort: sign-up
+  deployment_model: cloud
+
 # =============================================================================
 # Agent-Integrated Sandboxes
 # =============================================================================

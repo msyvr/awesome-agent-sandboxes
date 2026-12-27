@@ -226,6 +226,20 @@ Full Linux VMs for agents with root and nested KVM, live-forked while running, h
 
 _Notes: Same shape as Fly Sprites and Box (full VMs rather than microVM sandboxes) but with two claims the others do not make: nested KVM inside the guest and forking a VM without pausing it. Compared with E2B the unit is a long-lived machine you hibernate, not an ephemeral sandbox. Customers named on the homepage include Onlook, Wordware and HeroUI; investors Floodgate, Y Combinator, Hustle Fund and Two Sigma Ventures._
 
+<a id="ref-gpyou"></a>
+### GPYou
+
+**Maintainer:** GPYou · **License:** Closed source · [Home](https://gpyou.ai/computers)
+
+Hosted Ubuntu desktops in Firecracker microVMs that agents control over MCP.
+
+- **Isolation:** microvm
+- **Capabilities:** Screenshots, mouse and keyboard input, browser and terminal actions through the MCP desktop tool; Live view and manual control of the same desktop from the dashboard; Pause and resume with file retention
+- **Requirements:** GPYou account and a computer key for a Streamable HTTP MCP client
+- **Limitations:** Automatic pause after 24 hours of continuous use; Paused files expire after seven days
+
+_Notes: An agent controls an Ubuntu desktop over MCP. The user can watch the same 1280 × 720 screen, take over mid-task and press Esc to hand control back._
+
 <a id="ref-instavm"></a>
 ### InstaVM
 
