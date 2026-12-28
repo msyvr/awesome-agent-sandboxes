@@ -511,6 +511,21 @@ _Notes: Thin agent-specific layer atop Anthropic sandbox-runtime, demonstrating 
 
 ## Standalone / Local Tools
 
+<a id="ref-a13n-envd"></a>
+### a13n-envd
+
+**Maintainer:** converge-ai-labs · **License:** Apache-2.0 · [Home](https://a13n.dev/docs/a13n-envd/) · [Repo](https://github.com/converge-ai-labs/agent-foundation)
+
+Self-hosted Rust execution daemon that applies per-session OS sandbox and egress policies to agent file and command operations over the Environment Interaction Protocol (EIP).
+
+- **Isolation:** user-namespace, landlock, seatbelt
+- **Security properties:** credential-proxy, egress-allowlist
+- **Capabilities:** Linux restricted mode uses bubblewrap; filesystem-only mode uses Landlock; macOS restricted mode uses Seatbelt; Windows restricted mode uses experimental Microsoft eXecution Container (MXC); Linux controlled egress offers exact-host allowlisting and injects credentials into approved HTTPS headers outside the worker; commands receive sentinel placeholders; EIP transports include stdio, HTTP(S), and outbound reverse WebSocket
+- **Requirements:** Linux filesystem mode requires Landlock ABI 3 or newer; Linux controlled egress requires Linux 6.1.2 or newer and privileged network setup
+- **Limitations:** Native modes rely on the host OS; mutually untrusted workloads need separate outer deployments; Controlled egress is Linux-only; macOS and Windows support inherited or denied networking
+
+_Notes: The default and slim builds provide native isolation where supported; a separate Linux VM build includes embedded microVM backends._
+
 <a id="ref-agent-safehouse"></a>
 ### Agent Safehouse
 
