@@ -544,7 +544,7 @@ Four views of the same landscape to help you find what fits.
 | **Hardware VM (KVM)** | Full hardware virtualization with separate kernel per sandbox. | Box (ascii.dev), Freestyle, Morph Cloud, Alibaba Cloud AgentBay, locki, +13 more | Higher overhead and resource use; requires KVM/hypervisor. |
 | **MicroVM** | Lightweight VMs (e.g., Firecracker) with fast startup and low overhead. | E2B, Modal, Runloop, Northflank, Fly Sprites, +38 more | Slightly weaker than full VMs; Linux-only for most options. |
 | **Container / User-space Kernel** | Shared kernel with namespace or syscall isolation (Docker, gVisor). | Daytona, Beam, OneCLI, agent-infra/sandbox, llm-sandbox, +42 more | Shared kernel means a kernel exploit can bypass isolation. |
-| **Process-level** | OS-level restrictions on a process (namespaces, LSMs, Seatbelt). | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, loop, opencode-sandbox, +34 more | Weakest containment boundary; not for adversarial workloads. |
+| **Process-level** | OS-level restrictions on a process (namespaces, LSMs, Seatbelt). | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, loop, opencode-sandbox, +35 more | Weakest containment boundary; not for adversarial workloads. |
 | **Wasm / Language Runtime** | WebAssembly or V8 isolate sandboxing. | Cloudflare Dynamic Workers, monty, gbash, tinysandbox, Wasmtime, +7 more | Limited to specific runtimes; can't run arbitrary binaries. |
 
 #### How do I get started?
@@ -553,7 +553,7 @@ Four views of the same landscape to help you find what fits.
 |--------|---------------|----------|
 | **Zero-config** | Built into the agent — sandboxing is on by default with no setup. | Claude Code Sandbox, OpenAI Codex Sandbox |
 | **Sign up for a service** | Create an account and use a cloud API/SDK. No local infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +28 more |
-| **Install a tool** | Install a standalone tool or runtime on your machine. | pi-sandbox, loop, OneCLI, opencode-sandbox, Docker Sandboxes, +95 more |
+| **Install a tool** | Install a standalone tool or runtime on your machine. | pi-sandbox, loop, OneCLI, opencode-sandbox, Docker Sandboxes, +96 more |
 | **Compose building blocks** | Assemble from OS primitives or VM runtimes. Requires systems knowledge. | axern, mcp-runner, k7, cocoon sandbox, Wardyn, +19 more |
 
 #### Where does it run?
@@ -563,7 +563,7 @@ Four views of the same landscape to help you find what fits.
 | **Built into agent** | Sandboxing ships with the agent itself. | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, opencode-sandbox |
 | **Cloud managed** | Runs on someone else's infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +30 more |
 | **Local** | Runs on your machine, data stays local. | loop, Docker Sandboxes, nono, Anthropic sandbox-runtime (srt), NVIDIA OpenShell, +78 more |
-| **Self-hosted** | You host and manage the infrastructure. | OneCLI, temps, axern, mcp-runner, OpenSandbox, +22 more |
+| **Self-hosted** | You host and manage the infrastructure. | OneCLI, a13n-envd, temps, axern, mcp-runner, +23 more |
 | **Kubernetes** | Runs on a Kubernetes cluster. | Agent Sandbox (kubernetes-sigs), GKE Agent Sandbox, treadstone, openkruise/agents, sandbox0, +5 more |
 
 #### Which protections does it document beyond isolation?
@@ -572,8 +572,8 @@ An entry can have several. Classified from each entry's own description; an entr
 
 | Property | What it means | Entries | Examples |
 |----------|---------------|---------|----------|
-| **credential-proxy** | Real credentials stay outside the sandbox; a proxy or broker outside it applies them, so code inside holds no secret or only a placeholder. | 41 | E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Dynamic Workers, +36 more |
-| **egress-allowlist** | Outbound network access can be limited to listed destinations (domains, hosts, CIDRs or request rules), enforced outside the workload. | 68 | E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Dynamic Workers, +63 more |
+| **credential-proxy** | Real credentials stay outside the sandbox; a proxy or broker outside it applies them, so code inside holds no secret or only a placeholder. | 42 | E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Dynamic Workers, +37 more |
+| **egress-allowlist** | Outbound network access can be limited to listed destinations (domains, hosts, CIDRs or request rules), enforced outside the workload. | 69 | E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Dynamic Workers, +64 more |
 | **audit-log** | Agent actions or enforcement decisions (commands, file or network access, tool calls, allow/deny verdicts) are recorded to a persistent log. | 25 | Declaw, InstaVM, Islo, Claude Code Sandbox, OpenAI Codex Sandbox, +20 more |
 | **human-approval** | A person can approve or deny an individual action while the agent runs; the action waits for the decision. | 12 | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, loop, OneCLI, +7 more |
 | **threat-detection** | Automated run-time detection of malicious or anomalous behavior, such as exfiltration scanning, reverse-shell detection or a model-based monitor, beyond static allow/deny rules. | 8 | Declaw, Claude Code Sandbox, OpenAI Codex Sandbox, code-on-incus, agent-glovebox, +3 more |
@@ -640,6 +640,7 @@ Tools you install and run on your own machine to sandbox an agent or process: ho
 
 | Name | OSS? | Isolation | Notes |
 |------|------|-----------|-------|
+| [a13n-envd](https://a13n.dev/docs/a13n-envd/) | Yes (Apache-2.0) | user-namespace, landlock, seatbelt | The default and slim builds provide native isolation where supported; a separate Linux VM build includes embedded microVM backends. |
 | [Agent Safehouse](https://github.com/eugene1g/agent-safehouse) | Yes | seatbelt | More mature than it appears — has CI tests, docs site, and thoughtful profile composition. The most polished macOS-specific sandboxing option. |
 | [agent-glovebox](https://github.com/AlexanderMattTurner/agent-glovebox) | Yes (Apache-2.0) | microvm | Clears the container-tier bar on three axes at once — per-repo credential scoping, second-model threat detection with human-in-the-loop halt, and an external tamper-evident audit trail — a combination none of the other Claude Code wrappers offer. Ships a written threat model and heavy security CI (gitleaks, grype, mutation testing), unusual at its size. |
 | [agent-infra/sandbox](https://github.com/agent-infra/sandbox) | Yes | container | Kitchen-sink approach — good for prototyping and development, less suitable for security-critical production use. |
