@@ -92,6 +92,21 @@ Firecracker sandboxes with ~100ms cold starts and MCP Server integration for Cla
 
 _Notes: MCP server integration is notable — direct plugin for Claude Code, Cursor, and Windsurf._
 
+<a id="ref-chronovm"></a>
+### ChronoVM
+
+**Maintainer:** ChronoVM · **License:** Closed source · [Home](https://chronovm.com) · [Repo](https://github.com/apenugon/chronovm)
+
+KVM microVM and Tier-0 WebAssembly execution sandboxes for AI agent swarms with sub-10 ms snapshot fork/restore, live CPU/RAM scaling up to 32 vCPU / 64 GiB, and deterministic replay.
+
+- **Isolation:** kvm, microvm, wasm, seccomp
+- **Security properties:** audit-log, credential-proxy, fork-snapshot, human-approval, rollback
+- **Capabilities:** KVM microVM isolation on bare-metal AMD Zen 5 plus Tier-0 WebAssembly isolates for sub-millisecond deterministic tasks; Sub-10 ms Merkle copy-on-write snapshot fork and restore across parallel agent workers with 3-way workspace merge; Live dynamic CPU and RAM scaling up to 32 vCPU and 64 GiB without restarting the VM; Hosted Streamable HTTP MCP server (https://chronovm.com/mcp, Official MCP Registry io.github.apenugon/chronovm); Zero-dependency Python SDK (pip install chronovm), TypeScript SDK, and Claude Code / Antigravity skills; ChronoGate human-in-the-loop freeze ($0/hr frozen snapshots), transactional idempotent outbox, and signed execution receipts; Per-sandbox spend caps (HTTP 402 budget enforcement) and SSRF/egress port firewalling
+- **Requirements:** Hosted service with $5 free starter credits via GitHub OAuth (public MCP tools require no API key)
+- **Limitations:** Closed-source hypervisor runtime (open-proof benchmarks, SDKs, and MCP manifests are public at apenugon/chronovm); Hosted cloud service only (dedicated single-tenant nodes on Enterprise)
+
+_Notes: Combines KVM microVMs for full Linux/Docker/coding workloads with Tier-0 WebAssembly isolates and a heterogeneous router. Publicly reproducible ComputeSDK and Agent37 benchmark harnesses and SDKs are published in apenugon/chronovm._
+
 <a id="ref-cloudflare-dynamic-workers"></a>
 ### Cloudflare Dynamic Workers
 
