@@ -542,7 +542,7 @@ Four views of the same landscape to help you find what fits.
 | Tier | Mechanism | Examples | Trade-off |
 |------|-----------|----------|-----------|
 | **Hardware VM (KVM)** | Full hardware virtualization with separate kernel per sandbox. | Box (ascii.dev), Freestyle, Morph Cloud, Alibaba Cloud AgentBay, locki, +13 more | Higher overhead and resource use; requires KVM/hypervisor. |
-| **MicroVM** | Lightweight VMs (e.g., Firecracker) with fast startup and low overhead. | E2B, Modal, Runloop, Northflank, Fly Sprites, +38 more | Slightly weaker than full VMs; Linux-only for most options. |
+| **MicroVM** | Lightweight VMs (e.g., Firecracker) with fast startup and low overhead. | E2B, Modal, Runloop, Northflank, Fly Sprites, +39 more | Slightly weaker than full VMs; Linux-only for most options. |
 | **Container / User-space Kernel** | Shared kernel with namespace or syscall isolation (Docker, gVisor). | Daytona, Beam, OneCLI, agent-infra/sandbox, llm-sandbox, +42 more | Shared kernel means a kernel exploit can bypass isolation. |
 | **Process-level** | OS-level restrictions on a process (namespaces, LSMs, Seatbelt). | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, loop, opencode-sandbox, +34 more | Weakest containment boundary; not for adversarial workloads. |
 | **Wasm / Language Runtime** | WebAssembly or V8 isolate sandboxing. | Cloudflare Dynamic Workers, monty, gbash, tinysandbox, Wasmtime, +7 more | Limited to specific runtimes; can't run arbitrary binaries. |
@@ -552,7 +552,7 @@ Four views of the same landscape to help you find what fits.
 | Effort | What it means | Examples |
 |--------|---------------|----------|
 | **Zero-config** | Built into the agent — sandboxing is on by default with no setup. | Claude Code Sandbox, OpenAI Codex Sandbox |
-| **Sign up for a service** | Create an account and use a cloud API/SDK. No local infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +28 more |
+| **Sign up for a service** | Create an account and use a cloud API/SDK. No local infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +29 more |
 | **Install a tool** | Install a standalone tool or runtime on your machine. | pi-sandbox, loop, OneCLI, opencode-sandbox, Docker Sandboxes, +95 more |
 | **Compose building blocks** | Assemble from OS primitives or VM runtimes. Requires systems knowledge. | axern, mcp-runner, k7, cocoon sandbox, Wardyn, +19 more |
 
@@ -561,7 +561,7 @@ Four views of the same landscape to help you find what fits.
 | Model | What it means | Examples |
 |-------|---------------|----------|
 | **Built into agent** | Sandboxing ships with the agent itself. | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, opencode-sandbox |
-| **Cloud managed** | Runs on someone else's infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +30 more |
+| **Cloud managed** | Runs on someone else's infrastructure. | E2B, Daytona, Modal, Runloop, Northflank, +31 more |
 | **Local** | Runs on your machine, data stays local. | loop, Docker Sandboxes, nono, Anthropic sandbox-runtime (srt), NVIDIA OpenShell, +78 more |
 | **Self-hosted** | You host and manage the infrastructure. | OneCLI, temps, axern, mcp-runner, OpenSandbox, +22 more |
 | **Kubernetes** | Runs on a Kubernetes cluster. | Agent Sandbox (kubernetes-sigs), GKE Agent Sandbox, treadstone, openkruise/agents, sandbox0, +5 more |
@@ -572,14 +572,14 @@ An entry can have several. Classified from each entry's own description; an entr
 
 | Property | What it means | Entries | Examples |
 |----------|---------------|---------|----------|
-| **credential-proxy** | Real credentials stay outside the sandbox; a proxy or broker outside it applies them, so code inside holds no secret or only a placeholder. | 41 | E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Dynamic Workers, +36 more |
+| **credential-proxy** | Real credentials stay outside the sandbox; a proxy or broker outside it applies them, so code inside holds no secret or only a placeholder. | 42 | E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Dynamic Workers, +37 more |
 | **egress-allowlist** | Outbound network access can be limited to listed destinations (domains, hosts, CIDRs or request rules), enforced outside the workload. | 68 | E2B, Daytona, Modal, Vercel Sandbox, Cloudflare Dynamic Workers, +63 more |
-| **audit-log** | Agent actions or enforcement decisions (commands, file or network access, tool calls, allow/deny verdicts) are recorded to a persistent log. | 25 | Declaw, InstaVM, Islo, Claude Code Sandbox, OpenAI Codex Sandbox, +20 more |
-| **human-approval** | A person can approve or deny an individual action while the agent runs; the action waits for the decision. | 12 | Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, loop, OneCLI, +7 more |
+| **audit-log** | Agent actions or enforcement decisions (commands, file or network access, tool calls, allow/deny verdicts) are recorded to a persistent log. | 26 | Declaw, InstaVM, Islo, ChronoVM, Claude Code Sandbox, +21 more |
+| **human-approval** | A person can approve or deny an individual action while the agent runs; the action waits for the decision. | 13 | ChronoVM, Claude Code Sandbox, OpenAI Codex Sandbox, pi-sandbox, loop, +8 more |
 | **threat-detection** | Automated run-time detection of malicious or anomalous behavior, such as exfiltration scanning, reverse-shell detection or a model-based monitor, beyond static allow/deny rules. | 8 | Declaw, Claude Code Sandbox, OpenAI Codex Sandbox, code-on-incus, agent-glovebox, +3 more |
 | **syscall-observability** | The workload's system calls can be observed, logged or decided individually at run time by a component outside it. | 8 | loop, Anthropic sandbox-runtime (srt), agentsh, sevorix-lite, sandlock, +3 more |
-| **rollback** | Changes the agent makes to the user's files can be reviewed and discarded, or reverted after they land. | 12 | Claude Code Sandbox, OpenAI Codex Sandbox, nono, envpod-ce, brood-box, +7 more |
-| **fork-snapshot** | Sandbox state (disk, memory or both) can be captured as a snapshot or checkpoint and restored later or cloned into new sandboxes. | 50 | E2B, Daytona, Modal, Runloop, Fly Sprites, +45 more |
+| **rollback** | Changes the agent makes to the user's files can be reviewed and discarded, or reverted after they land. | 13 | ChronoVM, Claude Code Sandbox, OpenAI Codex Sandbox, nono, envpod-ce, +8 more |
+| **fork-snapshot** | Sandbox state (disk, memory or both) can be captured as a snapshot or checkpoint and restored later or cloned into new sandboxes. | 51 | E2B, Daytona, Modal, Runloop, Fly Sprites, +46 more |
 
 ---
 
@@ -596,6 +596,7 @@ Managed cloud services that provide sandbox environments via API/SDK. You sign u
 | [Blaxel](https://blaxel.ai) | No | microvm | Competes directly with E2B and Daytona; the differences are the memory-preserving standby (idle sandboxes cost storage only and resume with process state) and the multi-sandbox Agent Drive. Compliance claims on the homepage: SOC 2 Type II, HIPAA, ISO 27001. Named customers include Webflow, Strapi and Shortwave. YC-backed, San Francisco, founded 2024. SDK repositories were not checked; repo_url left null. |
 | [Box (ascii.dev)](https://box.ascii.dev) | No | kvm | Full VMs like Freestyle and Fly Sprites, but the differentiators are a routable public IP per VM and a built-in desktop stream, which puts it partway toward cua and pixels (GUI desktop VMs) without their computer-use tooling. Forking is disk-level from a snapshot rather than the live-memory fork Freestyle advertises. Maturity is unproven: one product, no public SDK repositories checked, EU-only footprint. |
 | [Bunnyshell AI Sandboxes](https://www.bunnyshell.com/ai-sandbox-environments/) | No | microvm | MCP server integration is notable — direct plugin for Claude Code, Cursor, and Windsurf. |
+| [ChronoVM](https://chronovm.com) | No | kvm, microvm, wasm, seccomp | Combines KVM microVMs for full Linux/Docker/coding workloads with Tier-0 WebAssembly isolates and a heterogeneous router. Publicly reproducible ComputeSDK and Agent37 benchmark harnesses and SDKs are published in apenugon/chronovm. |
 | [Cloudflare Dynamic Workers](https://developers.cloudflare.com/dynamic-workers/) | No | v8-isolate | Edge-first approach in the Workers runtime instead of containers or VMs. Cloudflare's sandbox docs (developers.cloudflare.com/sandbox/) present it as one of two sandbox environments; the other, Containers, is listed separately as Cloudflare Sandbox SDK. Open beta early 2026. |
 | [Cloudflare Sandbox SDK](https://developers.cloudflare.com/sandbox/) | No | microvm | The Containers half of Cloudflare's two sandbox environments; Dynamic Workers, the other, is listed separately. Both keep credentials in the calling Worker rather than the sandbox, the credential-proxy pattern built from Workers primitives instead of a dedicated proxy. |
 | [CodeSandbox SDK](https://codesandbox.io/sdk) | No | microvm | Well-established brand from the browser IDE space, expanding to agent use. |

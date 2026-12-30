@@ -985,6 +985,40 @@
   adoption_effort: sign-up
   deployment_model: cloud
 
+- name: ChronoVM
+  category: cloud-managed
+  maintainer: ChronoVM
+  open_source: false
+  license: null
+  url: https://chronovm.com
+  repo_url: https://github.com/apenugon/chronovm
+  description: >-
+    KVM microVM and Tier-0 WebAssembly execution sandboxes for AI agent swarms with
+    sub-10 ms snapshot fork/restore, live CPU/RAM scaling up to 32 vCPU / 64 GiB,
+    and deterministic replay.
+  isolation_type: [kvm, microvm, wasm, seccomp]
+  security_properties: [audit-log, credential-proxy, fork-snapshot, human-approval, rollback]
+  capabilities:
+    - KVM microVM isolation on bare-metal AMD Zen 5 plus Tier-0 WebAssembly isolates for sub-millisecond deterministic tasks
+    - Sub-10 ms Merkle copy-on-write snapshot fork and restore across parallel agent workers with 3-way workspace merge
+    - Live dynamic CPU and RAM scaling up to 32 vCPU and 64 GiB without restarting the VM
+    - Hosted Streamable HTTP MCP server (https://chronovm.com/mcp, Official MCP Registry io.github.apenugon/chronovm)
+    - Zero-dependency Python SDK (pip install chronovm), TypeScript SDK, and Claude Code / Antigravity skills
+    - ChronoGate human-in-the-loop freeze ($0/hr frozen snapshots), transactional idempotent outbox, and signed execution receipts
+    - Per-sandbox spend caps (HTTP 402 budget enforcement) and SSRF/egress port firewalling
+  requirements:
+    - Hosted service with $5 free starter credits via GitHub OAuth (public MCP tools require no API key)
+  limitations:
+    - Closed-source hypervisor runtime (open-proof benchmarks, SDKs, and MCP manifests are public at apenugon/chronovm)
+    - Hosted cloud service only (dedicated single-tenant nodes on Enterprise)
+  notes: >-
+    Combines KVM microVMs for full Linux/Docker/coding workloads with Tier-0 WebAssembly isolates
+    and a heterogeneous router. Publicly reproducible ComputeSDK and Agent37 benchmark harnesses
+    and SDKs are published in apenugon/chronovm.
+  isolation_tier: microvm
+  adoption_effort: sign-up
+  deployment_model: cloud
+
 # =============================================================================
 # Agent-Integrated Sandboxes
 # =============================================================================
